@@ -34,6 +34,10 @@ for (const cc of ["gcc", "clang"])
 #define SYSCALL_DEFINE2(n,t0,a0,t1,a1) long n(t0 a0,t1 a1)
 static int calls;
 static long response;
+static struct { void *mm; } task, *current = &task;
+static void wasm_io_uring_munmap(void *mm, unsigned long a, unsigned long n) {
+  assert(mm == task.mm && (a == 0 || a == TASK_SIZE - PAGE_SIZE) && n == PAGE_SIZE);
+}
 static long wasm_user_munmap(unsigned long a, unsigned long n) {
   assert(a == 0 || a == TASK_SIZE-PAGE_SIZE); assert(n == PAGE_SIZE);
   calls++; return response;
@@ -101,6 +105,13 @@ for (const cc of ["gcc", "clang"])
 #define TASK_SIZE 0x400000000UL
 #define SYSCALL_DEFINE6(n,t0,a0,t1,a1,t2,a2,t3,a3,t4,a4,t5,a5) long n(t0 a0,t1 a1,t2 a2,t3 a3,t4 a4,t5 a5)
 static int fixed_calls, legacy_calls;
+#define ENOIOCTLCMD 515
+static long wasm_io_uring_mmap(unsigned long a, size_t n, unsigned long p,
+  unsigned long f, long fd, unsigned long o) {
+  assert(!(f & MAP_ANONYMOUS));
+  (void)a; (void)n; (void)p; (void)fd; (void)o;
+  return -ENOIOCTLCMD;
+}
 static unsigned long expected_flags = MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE;
 static unsigned long expected_prot = 3;
 static long wasm_user_v2_mmap_fixed(unsigned long a, unsigned long n) {
