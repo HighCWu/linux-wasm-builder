@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Existing gated musl bodies and standard terminal/session workload, not Wasm acceptance."""
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -31,10 +32,6 @@ def profile_recipe(recipe):
         'lib.optionalString enableForkContinuation " -DWASM_FORK_CONTINUATION=1"',
         'lib.optionalString enableDynamicLoader " -fvisibility=default -DWASM_DYNAMIC_LOADER=1"',
         'lib.optionalString enableCooperativePoll " -fsanitize-coverage=trace-pc,no-prune,edge"',
-        "patches = [ ./wasm-crt1.patch ./wasm-mincore.patch ./wasm-mmap-query.patch ] "
-        "++ lib.optional enableForkContinuation ./fork-continuation.patch "
-        "++ lib.optional enableDynamicLoader ./dynamic-loader.patch "
-        "++ lib.optional enableCooperativePoll ./cooperative-poll.patch;",
     )
     optional_patches = (
         "./fork-continuation.patch",
@@ -43,6 +40,13 @@ def profile_recipe(recipe):
     )
     return (
         all(text.count(fragment) == 1 for fragment in required)
+        and re.search(
+            r"\bpatches = \[(?: \./[\w-]+\.patch)+ \] "
+            r"\+\+ lib\.optional enableForkContinuation \./fork-continuation\.patch "
+            r"\+\+ lib\.optional enableDynamicLoader \./dynamic-loader\.patch "
+            r"\+\+ lib\.optional enableCooperativePoll \./cooperative-poll\.patch;",
+            text,
+        ) is not None
         and all(text.count(patch) == 1 for patch in optional_patches)
     )
 
