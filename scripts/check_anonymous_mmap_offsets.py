@@ -30,6 +30,13 @@ typedef __SIZE_TYPE__ size_t;
 #define TASK_SIZE 0xffffffffUL
 #endif
 #define MAP_PRIVATE 2
+#define ENOIOCTLCMD 515
+/* These cases use ordinary or anonymous files, so the ring lookup falls through. */
+static long wasm_io_uring_mmap(unsigned long a, unsigned long n, unsigned long p,
+                               unsigned long f, long fd, unsigned long off) {
+    (void)a; (void)n; (void)p; (void)f; (void)fd; (void)off;
+    return -ENOIOCTLCMD;
+}
 #define MAP_TYPE 15
 #define MAP_FIXED 16
 #define MAP_ANONYMOUS 32
