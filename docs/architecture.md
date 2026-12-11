@@ -124,6 +124,13 @@ SBOM和对应源码包。
 - loader与各扩展ABI的版本校验；
 - 管理每进程direct `WebAssembly.Memory`及其声明上限。
 
+宿主可在 `bootMachine()` 的 `workerImportProviders` 中按 ID 和 ESM 地址显式配置
+Worker 可用的 Wasm 函数导入，默认列表为空。主线程将同一配置送到初始 Worker
+及后续创建的 Worker。加载可执行模块时，运行时按 provider 声明的模块名、函数名、
+参数和结果类型校验导入。每个用户模块实例各自持有适配器，成功替换实例后释放
+旧适配器，Worker 退出时同步释放剩余资源。该配置属于机器宿主，普通 Linux
+程序继续使用原有的 syscall 和 libc 入口。
+
 ## 安全模型
 
 平台第一阶段信任由配套工具链生成的用户模块。用户代码最终执行raw Wasm memory
