@@ -203,3 +203,35 @@ GCC/Clang 检查共 4 项通过，原有时间/信号/pthread 宿主 10 项也�
 deadline；新增 I/O/回收 fixture 也不证明异步 I/O 取消、副作用回滚、read 拷贝过程
 中的信号交错或标准 fork。
 后续按这些边界独立增加用例，不以一组等待测试代替完整 POSIX 信号语义。
+
+## 系统调用与嵌套回调的入口状态
+
+在 distro `67fdb79` 中，Worker 写入用户栈指针时复用指向内核内存的
+`DataView`。内核缓冲区更换后重新建立视图。每次进入系统调用仍从当前用户实例读取
+栈指针，并按用户内存范围和内核指针位宽校验。远端增长后若本地视图过短，先刷新视图，
+再检查写入范围。执行新程序后，下一次采样使用新实例。
+
+在 `cbac14f` 中，每个用户实例创建时绑定内核导出。指向同一内核的各入口共享嵌套深度。
+每次进入仍保存当时的内核栈指针和执行阶段，读取线程指针时仍查询当前任务。
+嵌套回调返回前先恢复执行阶段，再恢复中断状态。非局部跳转会恢复内核调用方的栈，
+任务退出并交出 CPU 后不会再次调用内核执行恢复操作。这些改动不改变 syscall ABI。
+
+在 `sources/distro/packages/kernel` 下运行
+`node --test test/signal-stack.test.ts test/user-poll.test.ts`，可检查两个位宽的栈变化、
+嵌套回调、异常退出以及检查点可见的入口状态。
+双核 Linux 的真实回归分别使用上文的信号等待与部分 I/O 程序。
+[Node 启动器](https://github.com/HighCWu/distro/blob/cbac14fd8141ad4df88b22ca0f45e1623fdd3a9e/distro/vm-test/run-test.js) 收到程序的通过标记后仍须完成
+[关闭流程](https://github.com/HighCWu/distro/blob/cbac14fd8141ad4df88b22ca0f45e1623fdd3a9e/distro/vm-test/shutdown.js)，其中包括等待 `machine.closed`。
+关闭失败会使检查失败。启动器没有单独打印关闭成功的标记。
+
+2026-12-12 已核对两项 wasm64 的双核 Node 日志。两次均启动了 `/init`，
+输出相应程序的验证结果和 `::vm-test::pass`，并且启动器正常结束。
+
+| distro 版本 | 程序验证的行为 | 执行记录 |
+| --- | --- | --- |
+| `67fdb79` | ppoll、pselect、sigsuspend 的掩码切换、中断、超时和就绪 | [信号等待](https://github.com/HighCWu/distro/actions/runs/48967638401/job/150611052227) |
+| `cbac14f` | I/O 部分完成、显式重试剩余数据、中断与重启、子进程只回收一次 | [信号与 I/O](https://github.com/HighCWu/distro/actions/runs/48970534889/job/150620183898) |
+
+这两项记录只覆盖表中对应的提交和位宽。wasm32 的
+[信号等待](https://github.com/HighCWu/distro/actions/runs/48967632819) 和
+[信号与 I/O](https://github.com/HighCWu/distro/actions/runs/48970528846) 有各自独立的执行记录。
