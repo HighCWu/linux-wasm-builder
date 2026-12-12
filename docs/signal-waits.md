@@ -282,9 +282,17 @@ deadline；新增 I/O/回收 fixture 也不证明异步 I/O 取消、副作用�
 - [进程复制与 exec](https://github.com/HighCWu/distro/actions/runs/48986606017/job/150671529954)
   验证复制和回调两种入口、TLS、映像替换、等待和拒绝不支持的复制后恢复。
 
-三个程序均打印了 `::vm-test::pass`。[运行器](https://github.com/HighCWu/distro/blob/b39753e74a56625f7abe818a5095dff4b7254b1d/distro/vm-test/run-test.js)
-在退出前[等待机器关闭](https://github.com/HighCWu/distro/blob/b39753e74a56625f7abe818a5095dff4b7254b1d/distro/vm-test/shutdown.js)，
+三个程序均打印了 `::vm-test::pass`。[运行器][runner64]在退出前[等待机器关闭][stop64]，
 清理失败会使检查失败。这些记录仅覆盖上述版本和环境。
+
+[runner64]: https://github.com/HighCWu/distro/blob/b39753e74a56625f7abe818a5095dff4b7254b1d/distro/vm-test/run-test.js
+[stop64]: https://github.com/HighCWu/distro/blob/b39753e74a56625f7abe818a5095dff4b7254b1d/distro/vm-test/shutdown.js
+
+`d35960f` 的[单 CPU wasm32 检查](https://github.com/HighCWu/distro/actions/runs/48985915683/job/150669314409)
+在 Node 上依次打印了 `WORKER_FIRST_THREAD_BLOCKED_BEFORE_DLOPEN`、
+`WORKER_PUBLICATION_CTOR_JOIN_OK` 和 `::vm-test::pass`。已有线程阻塞时加载动态库，
+构造函数唤醒并回收该线程。之后程序可以再创建并回收线程、加载并调用第二个库。
+运行器完成了关闭检查。
 
 在 `sources/distro/packages/kernel` 下可单独运行下列测试，检查内存边界、重入和异常恢复。
 
@@ -293,3 +301,18 @@ node --test test/user-access.test.ts test/kernel-worker-checkpoint.test.ts \
   test/worker-checkpoint.test.ts test/syscall-entry.test.ts \
   test/kernel-frame.test.ts test/signal-stack.test.ts
 ```
+
+### 中断和定时器如何定位当前 CPU 的数据
+
+Linux [889f578](https://github.com/HighCWu/linux/commit/889f578eb6046365b6e405e75b2f885f289fa289)
+在启动时记录普通 `DEFINE_PER_CPU` 区段的原始范围和映射起点。
+中断标志、待处理中断和定时器截止时间位于该区段。命中时只需计算一次区段内偏移，
+再由 Linux 通用代码选择 CPU 并加上对应偏移。处理过程中没有缓存当前 CPU 编号。
+
+初始化前、范围为空、结束地址回绕或与查找顺序更早的区段重叠时，保留原有逐段查找。
+区段以外的指针也走原路径。中断处理、时钟采样和用户内存的访问规则保持不变。
+
+[两种位宽的内核构建](https://github.com/HighCWu/linux/actions/runs/48995144415)已通过。
+[源码校验](https://github.com/HighCWu/linux-wasm-builder/actions/runs/48996023623)先核对父版本哈希，
+再计算新版本哈希。[distro 配方](https://github.com/HighCWu/distro/commit/30f79f68ac25e1fe11915a496e1aa5eb6cd7dc17)
+固定了相同的提交和哈希。构建结果只说明内核可以编译，各运行环境单独验收。
