@@ -256,13 +256,40 @@ deadline；新增 I/O/回收 fixture 也不证明异步 I/O 取消、副作用�
 返回剩余长度或给出相应错误。执行新程序前先解除旧绑定。该模块不向应用导出内核内存。
 
 `d52ce6e` 保留每次定时器检查和相对时间的 5 微秒舍入，改在 Wasm 内用 i64 加上时间原点。
-`d9dba0e` 在 wasm64 普通调用中把七个机器字和结果留在入口实例中。JS 仍保护内核栈、
-中断状态和执行阶段。嵌套调用、两种克隆调用及不在 `0..INT_MAX` 范围的编号走原有路径。
+`d9dba0e` 在 wasm64 普通调用中把七个机器字和结果留在入口实例中。
+嵌套调用、两种克隆调用及不在 `0..INT_MAX` 范围的编号走原有路径。
 异常跳转先清除入口占用标记，再传播原始异常。wasm32 保留原来的参数传递方式。
-这些模块没有向用户程序增加导入或公开 API。
+
+从 [d35960f](https://github.com/HighCWu/distro/commit/d35960ffb2995f2a6f71135ceb372e0ca0c73fa9)
+起，未参加动态模块发布的 Worker 在 Wasm 内直接向内核返回检查点状态 0。
+首次加入、替换成员和执行新程序时，当前 Worker 同步更新自己的成员令牌和检查条件。
+持有令牌时即使接收队列暂时为空，也必须进入原来的接收器，保留并发发布、延迟处理
+和阻止返回用户态的语义。退出成员组失败时继续执行原有错误处理。
+
+[b39753e](https://github.com/HighCWu/distro/commit/b39753e74a56625f7abe818a5095dff4b7254b1d)
+将 wasm64 普通系统调用的内核栈快照、执行阶段查询和正常恢复放在同一次 Wasm 调用内。
+同一内核实例的其他入口仍能识别正在执行的系统调用。嵌套时继续保存和恢复 IRQ 状态。
+信号跳转或引擎异常会恢复调用方的栈和执行阶段。任务已退出时只恢复栈，不再调用内核代码。
+恢复本身抛错时不会重试。缺少对应内核导出的旧版本使用原有保护逻辑。
+这些改动没有向用户程序增加导入或公开 API。
+
+在 `b39753e` 上，Linux 7.1.5 的双 CPU wasm64 Node 检查已核对以下阶段。
+
+- [信号上下文](https://github.com/HighCWu/distro/actions/runs/48986600827/job/150671515598)
+  验证重启状态、嵌套信号和阻塞读取恢复。
+- [严格 seccomp](https://github.com/HighCWu/distro/actions/runs/48986612426/job/150671540309)
+  验证允许调用、禁止调用终止、父进程策略隔离和子进程回收。
+- [进程复制与 exec](https://github.com/HighCWu/distro/actions/runs/48986606017/job/150671529954)
+  验证复制和回调两种入口、TLS、映像替换、等待和拒绝不支持的复制后恢复。
+
+三个程序均打印了 `::vm-test::pass`。[运行器](https://github.com/HighCWu/distro/blob/b39753e74a56625f7abe818a5095dff4b7254b1d/distro/vm-test/run-test.js)
+在退出前[等待机器关闭](https://github.com/HighCWu/distro/blob/b39753e74a56625f7abe818a5095dff4b7254b1d/distro/vm-test/shutdown.js)，
+清理失败会使检查失败。这些记录仅覆盖上述版本和环境。
 
 在 `sources/distro/packages/kernel` 下可单独运行下列测试，检查内存边界、重入和异常恢复。
 
 ```sh
-node --test test/user-access.test.ts test/kernel-worker-checkpoint.test.ts test/syscall-entry.test.ts
+node --test test/user-access.test.ts test/kernel-worker-checkpoint.test.ts \
+  test/worker-checkpoint.test.ts test/syscall-entry.test.ts \
+  test/kernel-frame.test.ts test/signal-stack.test.ts
 ```
