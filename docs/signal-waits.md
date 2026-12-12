@@ -220,18 +220,49 @@ deadline；新增 I/O/回收 fixture 也不证明异步 I/O 取消、副作用�
 `node --test test/signal-stack.test.ts test/user-poll.test.ts`，可检查两个位宽的栈变化、
 嵌套回调、异常退出以及检查点可见的入口状态。
 双核 Linux 的真实回归分别使用上文的信号等待与部分 I/O 程序。
-[Node 启动器](https://github.com/HighCWu/distro/blob/cbac14fd8141ad4df88b22ca0f45e1623fdd3a9e/distro/vm-test/run-test.js) 收到程序的通过标记后仍须完成
-[关闭流程](https://github.com/HighCWu/distro/blob/cbac14fd8141ad4df88b22ca0f45e1623fdd3a9e/distro/vm-test/shutdown.js)，其中包括等待 `machine.closed`。
+[Node 启动器][run] 收到程序的通过标记后仍须完成[关闭流程][stop]，
+其中包括等待 `machine.closed`。
 关闭失败会使检查失败。启动器没有单独打印关闭成功的标记。
 
-2026-12-12 已核对两项 wasm64 的双核 Node 日志。两次均启动了 `/init`，
+2026-12-12 已核对下表中两个位宽的双核 Node 日志。每项均启动了 `/init`，
 输出相应程序的验证结果和 `::vm-test::pass`，并且启动器正常结束。
 
 | distro 版本 | 程序验证的行为 | 执行记录 |
 | --- | --- | --- |
-| `67fdb79` | ppoll、pselect、sigsuspend 的掩码切换、中断、超时和就绪 | [信号等待](https://github.com/HighCWu/distro/actions/runs/48967638401/job/150611052227) |
-| `cbac14f` | I/O 部分完成、显式重试剩余数据、中断与重启、子进程只回收一次 | [信号与 I/O](https://github.com/HighCWu/distro/actions/runs/48970534889/job/150620183898) |
+| `67fdb79` | ppoll、pselect、sigsuspend 的掩码切换、中断、超时和就绪 | [wasm32][wait32]、[wasm64][wait64] |
+| `cbac14f` | I/O 部分完成、显式重试剩余数据、中断与重启、子进程只回收一次 | [wasm32][io32]、[wasm64][io64] |
+| `2673064` | 信号取消、不可重启帧拒绝伪造状态、嵌套快照和 SA_RESTART 恢复读取 | [wasm32][ctx32]、[wasm64][ctx64] |
 
-这两项记录只覆盖表中对应的提交和位宽。wasm32 的
-[信号等待](https://github.com/HighCWu/distro/actions/runs/48967632819) 和
-[信号与 I/O](https://github.com/HighCWu/distro/actions/runs/48970528846) 有各自独立的执行记录。
+这些记录只覆盖对应提交和位宽。后续版本需独立验证。
+
+[run]: https://github.com/HighCWu/distro/blob/cbac14fd8141ad4df88b22ca0f45e1623fdd3a9e/distro/vm-test/run-test.js
+[stop]: https://github.com/HighCWu/distro/blob/cbac14fd8141ad4df88b22ca0f45e1623fdd3a9e/distro/vm-test/shutdown.js
+[wait64]: https://github.com/HighCWu/distro/actions/runs/48967638401/job/150611052227
+[wait32]: https://github.com/HighCWu/distro/actions/runs/48967632819/job/150611032252
+[io64]: https://github.com/HighCWu/distro/actions/runs/48970534889/job/150620183898
+[io32]: https://github.com/HighCWu/distro/actions/runs/48970528846/job/150620157899
+[ctx32]: https://github.com/HighCWu/distro/actions/runs/48975808594/job/150637004065
+[ctx64]: https://github.com/HighCWu/distro/actions/runs/48975814311/job/150636998199
+
+### 普通系统调用如何进入内核
+
+自 `7912e4d` 起，只有 `clone` 和 `clone3` 会准备进程复制或回调参数。
+普通调用仍经过内核的通用入口、ptrace 和 seccomp 处理。执行新程序后的实例切换、
+线程指针刷新和 Worker 检查点仍由原入口负责。
+
+`2673064` 将用户内存读写、清零和当前栈指针的采样绑定到当前程序实例。
+整个区间有效时，Worker 内部的 Wasm 模块直接在两段独立内存间复制。
+部分越界、空用户指针、无法绑定或引擎缺少多内存支持时，原有处理负责复制有效前缀、
+返回剩余长度或给出相应错误。执行新程序前先解除旧绑定。该模块不向应用导出内核内存。
+
+`d52ce6e` 保留每次定时器检查和相对时间的 5 微秒舍入，改在 Wasm 内用 i64 加上时间原点。
+`d9dba0e` 在 wasm64 普通调用中把七个机器字和结果留在入口实例中。JS 仍保护内核栈、
+中断状态和执行阶段。嵌套调用、两种克隆调用及不在 `0..INT_MAX` 范围的编号走原有路径。
+异常跳转先清除入口占用标记，再传播原始异常。wasm32 保留原来的参数传递方式。
+这些模块没有向用户程序增加导入或公开 API。
+
+在 `sources/distro/packages/kernel` 下可单独运行下列测试，检查内存边界、重入和异常恢复。
+
+```sh
+node --test test/user-access.test.ts test/kernel-worker-checkpoint.test.ts test/syscall-entry.test.ts
+```
