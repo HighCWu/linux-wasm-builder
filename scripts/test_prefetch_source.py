@@ -22,9 +22,9 @@ class PrefetchSource(unittest.TestCase):
                 nix() {
                     [[ "$*" == *"--option download-attempts 2"* ]] || return 64
                     case "$*" in
-                      *"https://codeload.github.com/HighCWu/linux/tar.gz/$SOURCE_REVISION"*)
+                      *"https://codeload.github.com/wasys-dev/linux/tar.gz/$SOURCE_REVISION"*)
                         if [[ "$PREFETCH_RAW_FAILURE" == 1 ]]; then return 71; fi ;;
-                      *"https://github.com/HighCWu/linux/archive/$SOURCE_REVISION.tar.gz"*) ;;
+                      *"https://github.com/wasys-dev/linux/archive/$SOURCE_REVISION.tar.gz"*) ;;
                       *) return 63 ;;
                     esac
                     printf '%s\n' "$PREFETCH_FIXTURE"

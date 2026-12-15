@@ -16,21 +16,21 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = {
     "distro": {
         "branch": "main",
-        "url": "https://github.com/HighCWu/distro.git",
+        "url": "https://github.com/wasys-dev/distro.git",
     },
     "linux": {
         "branch": "wasm",
-        "url": "https://github.com/HighCWu/linux.git",
+        "url": "https://github.com/wasys-dev/linux.git",
         "nix": "distro/linux/package.nix",
     },
     "llvm-project": {
         "branch": "wasm-linux",
-        "url": "https://github.com/HighCWu/llvm-project.git",
+        "url": "https://github.com/wasys-dev/llvm-project.git",
         "nix": "distro/llvm-toolchain/unwrapped.nix",
     },
     "musl": {
         "branch": "master",
-        "url": "https://github.com/HighCWu/musl.git",
+        "url": "https://github.com/wasys-dev/musl.git",
         "nix": "distro/musl/package.nix",
     },
 }
@@ -124,8 +124,8 @@ def check_sources() -> list[str]:
             errors.append(str(error))
             continue
 
-        if fields["owner"] != "HighCWu":
-            errors.append(f"{path.relative_to(ROOT)}: owner must be HighCWu")
+        if fields["owner"] != "wasys-dev":
+            errors.append(f"{path.relative_to(ROOT)}: owner must be wasys-dev")
         if fields["repo"] != name:
             errors.append(f"{path.relative_to(ROOT)}: repo is {fields['repo']!r}, expected {name!r}")
         if fields["rev"] != revisions[name]:

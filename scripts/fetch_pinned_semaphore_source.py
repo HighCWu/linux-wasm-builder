@@ -30,7 +30,7 @@ def download(revision, *, path="arch/wasm/kernel/semaphore.c", token=None, get=f
         raise ValueError("expected a repository-relative kernel source path")
     headers = {"User-Agent": "linux-wasm-builder-source-check"}
     try:
-        data = get(f"https://raw.githubusercontent.com/HighCWu/linux/{revision}/{path}", headers)
+        data = get(f"https://raw.githubusercontent.com/wasys-dev/linux/{revision}/{path}", headers)
         if not data:
             raise OSError("empty source response")
         return data
@@ -43,7 +43,7 @@ def download(revision, *, path="arch/wasm/kernel/semaphore.c", token=None, get=f
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    data = get(f"https://api.github.com/repos/HighCWu/linux/contents/{path}?ref={revision}", headers)
+    data = get(f"https://api.github.com/repos/wasys-dev/linux/contents/{path}?ref={revision}", headers)
     if not data:
         raise OSError("empty API source response")
     return data

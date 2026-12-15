@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       revision:
-        description: Exact experimental HighCWu/llvm-project source commit
+        description: Exact experimental wasys-dev/llvm-project source commit
         required: true
         type: string
       prefetch-source-only:
@@ -54,7 +54,7 @@ jobs:
           fixed_nix="$RUNNER_TEMP/llvm-toolchain-unwrapped.nix"
           curl --fail --show-error --silent --location --retry 3 --retry-all-errors \
             --connect-timeout 15 --max-time 90 \
-            "https://raw.githubusercontent.com/HighCWu/distro/$distro_revision/distro/llvm-toolchain/unwrapped.nix" \
+            "https://raw.githubusercontent.com/wasys-dev/distro/$distro_revision/distro/llvm-toolchain/unwrapped.nix" \
             --output "$fixed_nix"
           python3 - "$fixed_nix" "$RUNNER_TEMP/llvm-source-fields.txt" <<'PY'
           import re
@@ -88,8 +88,8 @@ jobs:
               one("rev"),
               one("hash"),
           )
-          if (owner, repository) != ("HighCWu", "llvm-project"):
-              raise SystemExit("the pinned source is not HighCWu/llvm-project")
+          if (owner, repository) != ("wasys-dev", "llvm-project"):
+              raise SystemExit("the pinned source is not wasys-dev/llvm-project")
           if re.fullmatch(r"[0-9a-f]{40}", revision) is None:
               raise SystemExit("the pinned source revision must be a full commit hash")
           if re.fullmatch(r"sha256-[A-Za-z0-9+/]{43}=", source_hash) is None:
@@ -98,7 +98,7 @@ jobs:
           PY
           mapfile -t fixed_source < "$RUNNER_TEMP/llvm-source-fields.txt"
           [[ ${#fixed_source[@]} -eq 4 ]]
-          [[ "${fixed_source[0]}" == HighCWu && "${fixed_source[1]}" == llvm-project ]]
+          [[ "${fixed_source[0]}" == wasys-dev && "${fixed_source[1]}" == llvm-project ]]
           pinned_revision="${fixed_source[2]}"
           pinned_hash="${fixed_source[3]}"
 
@@ -107,8 +107,8 @@ jobs:
             local json_path="$2"
             local source_url source_hash
             for source_url in \
-              "https://codeload.github.com/HighCWu/llvm-project/tar.gz/$revision" \
-              "https://github.com/HighCWu/llvm-project/archive/$revision.tar.gz"; do
+              "https://codeload.github.com/wasys-dev/llvm-project/tar.gz/$revision" \
+              "https://github.com/wasys-dev/llvm-project/archive/$revision.tar.gz"; do
               if nix store prefetch-file --unpack --json --option download-attempts 2 \
                 "$source_url" > "$json_path"; then
                 if ! source_hash="$(jq --exit-status --raw-output \
@@ -139,11 +139,11 @@ jobs:
             echo "hash=$candidate_hash"
           } >> "$GITHUB_OUTPUT"
           {
-            echo "Verified pinned source: HighCWu/llvm-project $pinned_revision ($pinned_hash)"
-            echo "Candidate source: HighCWu/llvm-project $CANDIDATE_REVISION ($candidate_hash)"
+            echo "Verified pinned source: wasys-dev/llvm-project $pinned_revision ($pinned_hash)"
+            echo "Candidate source: wasys-dev/llvm-project $CANDIDATE_REVISION ($candidate_hash)"
           } >> "$GITHUB_STEP_SUMMARY"
-          printf 'Verified pinned source: HighCWu/llvm-project %s (%s)\n' "$pinned_revision" "$pinned_hash"
-          printf 'Candidate source: HighCWu/llvm-project %s (%s)\n' "$CANDIDATE_REVISION" "$candidate_hash"
+          printf 'Verified pinned source: wasys-dev/llvm-project %s (%s)\n' "$pinned_revision" "$pinned_hash"
+          printf 'Candidate source: wasys-dev/llvm-project %s (%s)\n' "$CANDIDATE_REVISION" "$candidate_hash"
 
   candidate:
     if: ${{ !inputs['prefetch-source-only'] }}
@@ -164,7 +164,7 @@ jobs:
           set -euo pipefail
           [[ "$LLVM_REVISION" =~ ^[0-9a-f]{40}$ ]]
           git init "$RUNNER_TEMP/llvm-symbol-source"
-          git -C "$RUNNER_TEMP/llvm-symbol-source" remote add origin https://github.com/HighCWu/llvm-project.git
+          git -C "$RUNNER_TEMP/llvm-symbol-source" remote add origin https://github.com/wasys-dev/llvm-project.git
           git -C "$RUNNER_TEMP/llvm-symbol-source" sparse-checkout init --cone
           git -C "$RUNNER_TEMP/llvm-symbol-source" sparse-checkout set llvm clang lld cmake third-party
           git -C "$RUNNER_TEMP/llvm-symbol-source" fetch --depth=1 --filter=blob:none origin "$LLVM_REVISION"

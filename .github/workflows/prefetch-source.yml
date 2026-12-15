@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       repository:
-        description: HighCWu source repository
+        description: wasys-dev source repository
         required: true
         type: choice
         options:
@@ -61,8 +61,8 @@ jobs:
           # Same immutable tree as the build fetcher; avoid spending all
           # retries at one rate-limited endpoint before trying its mirror.
           for source_url in \
-            "https://codeload.github.com/HighCWu/$SOURCE_REPOSITORY/tar.gz/$SOURCE_REVISION" \
-            "https://github.com/HighCWu/$SOURCE_REPOSITORY/archive/$SOURCE_REVISION.tar.gz"; do
+            "https://codeload.github.com/wasys-dev/$SOURCE_REPOSITORY/tar.gz/$SOURCE_REVISION" \
+            "https://github.com/wasys-dev/$SOURCE_REPOSITORY/archive/$SOURCE_REVISION.tar.gz"; do
             if nix store prefetch-file --unpack --json --option download-attempts 2 \
               "$source_url" | tee "$RUNNER_TEMP/source-hash.json"; then
               source_hash=$(jq --exit-status --raw-output \
@@ -73,7 +73,7 @@ jobs:
           done
           [[ -n "$source_hash" ]]
           {
-            echo "Repository: HighCWu/$SOURCE_REPOSITORY"
+            echo "Repository: wasys-dev/$SOURCE_REPOSITORY"
             echo "Revision: $SOURCE_REVISION"
             echo "Hash: $source_hash"
           } >> "$GITHUB_STEP_SUMMARY"

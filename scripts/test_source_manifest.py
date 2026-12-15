@@ -36,7 +36,7 @@ class SourceManifestTests(unittest.TestCase):
         for component in result["components"]:
             entry = git("ls-tree", result["builder_commit"], component["path"])
             self.assertEqual(entry.split()[2], component["commit"])
-            self.assertTrue(component["repository"].startswith("https://github.com/HighCWu/"))
+            self.assertTrue(component["repository"].startswith("https://github.com/wasys-dev/"))
 
     def test_cli_exports_json(self):
         output = subprocess.check_output(

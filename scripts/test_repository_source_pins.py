@@ -31,7 +31,7 @@ class SourcePinParserTests(unittest.TestCase):
                 return check_repository.fetch_github_fields(path)
 
     def test_original_and_codeload_fetcher_keep_identical_pins(self):
-        expected = {"owner": "HighCWu", "repo": "linux", "rev": "a" * 40}
+        expected = {"owner": "wasys-dev", "repo": "linux", "rev": "a" * 40}
         fields = '\n'.join(f'    {key} = "{value}";' for key, value in expected.items())
         for fetcher in ["pkgs.fetchFromGitHub", "import ./fetch-source.nix"]:
             with self.subTest(fetcher=fetcher):
@@ -39,11 +39,11 @@ class SourcePinParserTests(unittest.TestCase):
 
     def test_dynamic_revision_is_not_silently_accepted(self):
         with self.assertRaisesRegex(ValueError, "missing rev"):
-            self.parse("import ./fetch-source.nix", 'owner = "HighCWu"; repo = "linux"; rev = version;')
+            self.parse("import ./fetch-source.nix", 'owner = "wasys-dev"; repo = "linux"; rev = version;')
 
     def test_unrecognized_fetcher_is_not_accepted(self):
         with self.assertRaisesRegex(ValueError, "cannot find pinned GitHub src"):
-            self.parse("import ./other.nix", 'owner = "HighCWu"; repo = "linux"; rev = "main";')
+            self.parse("import ./other.nix", 'owner = "wasys-dev"; repo = "linux"; rev = "main";')
 
 
 if __name__ == "__main__":

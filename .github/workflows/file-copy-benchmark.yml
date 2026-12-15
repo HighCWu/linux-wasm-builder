@@ -33,7 +33,7 @@ jobs:
           printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
         with:
-          repository: HighCWu/distro
+          repository: wasys-dev/distro
           ref: ${{ steps.source.outputs.revision }}
           path: sources/distro
       - uses: actions/setup-node@v6

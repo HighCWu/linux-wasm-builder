@@ -10,7 +10,7 @@ set -euo pipefail
 
 source_work=$(mktemp -d)
 git init --quiet "$source_work/git"
-git -C "$source_work/git" remote add origin https://github.com/HighCWu/linux.git
+git -C "$source_work/git" remote add origin https://github.com/wasys-dev/linux.git
 # Fetch the complete depth-two pack once. Lazy-blob archive can otherwise
 # turn this fallback into one network request per file.
 git -C "$source_work/git" -c http.version=HTTP/1.1 fetch --quiet --depth=2 origin "$SOURCE_REVISION"

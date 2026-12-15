@@ -14,7 +14,7 @@ REVISION = "ab" * 20
 class FetchTest(unittest.TestCase):
     def test_workflow_has_no_remaining_direct_kernel_contents_api_pipeline(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text()
-        self.assertNotIn('gh api "repos/HighCWu/linux/contents/', workflow)
+        self.assertNotIn('gh api "repos/wasys-dev/linux/contents/', workflow)
         self.assertIn('"$revision" "$RUNNER_TEMP/syscall-wrapper.h" arch/wasm/include/asm/syscall_wrapper.h', workflow)
         self.assertIn('"$revision" "$RUNNER_TEMP/wasm-sigcontext.h" arch/wasm/include/uapi/asm/sigcontext.h', workflow)
 
@@ -28,7 +28,7 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(download(REVISION, token="test-only-token", get=get), b"exact source\n")
         self.assertEqual(len(calls), 1)
         self.assertEqual(calls[0][0],
-                         f"https://raw.githubusercontent.com/HighCWu/linux/{REVISION}/arch/wasm/kernel/semaphore.c")
+                         f"https://raw.githubusercontent.com/wasys-dev/linux/{REVISION}/arch/wasm/kernel/semaphore.c")
         self.assertNotIn("Authorization", calls[0][1])
 
     def test_http_429_falls_back_to_same_commit_as_raw_bytes(self):
@@ -44,7 +44,7 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         url, headers = calls[1]
         self.assertEqual(url,
-                         f"https://api.github.com/repos/HighCWu/linux/contents/arch/wasm/kernel/semaphore.c?ref={REVISION}")
+                         f"https://api.github.com/repos/wasys-dev/linux/contents/arch/wasm/kernel/semaphore.c?ref={REVISION}")
         self.assertEqual(headers["Accept"], "application/vnd.github.raw+json")
         self.assertEqual(headers["Authorization"], "Bearer test-only-token")
         self.assertNotIn("Authorization", calls[0][1])
@@ -101,8 +101,8 @@ class FetchTest(unittest.TestCase):
                 return b"pinned C source\n"
 
             self.assertEqual(download(REVISION, path=path, token="test-only-token", get=get), b"pinned C source\n")
-            self.assertEqual(calls[0][0], f"https://raw.githubusercontent.com/HighCWu/linux/{REVISION}/{path}")
-            self.assertEqual(calls[1][0], f"https://api.github.com/repos/HighCWu/linux/contents/{path}?ref={REVISION}")
+            self.assertEqual(calls[0][0], f"https://raw.githubusercontent.com/wasys-dev/linux/{REVISION}/{path}")
+            self.assertEqual(calls[1][0], f"https://api.github.com/repos/wasys-dev/linux/contents/{path}?ref={REVISION}")
             self.assertNotIn("Authorization", calls[0][1])
             self.assertEqual(calls[1][1]["Authorization"], "Bearer test-only-token")
 

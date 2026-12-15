@@ -81,10 +81,10 @@ CONFIG_MMU=n linux.wasm
 
 ```text
 sources/
-├── distro/          HighCWu/distro:main
-├── linux/           HighCWu/linux:wasm
-├── llvm-project/    HighCWu/llvm-project:wasm-linux
-└── musl/            HighCWu/musl:master
+├── distro/          wasys-dev/distro:main
+├── linux/           wasys-dev/linux:wasm
+├── llvm-project/    wasys-dev/llvm-project:wasm-linux
+└── musl/            wasys-dev/musl:master
 ```
 
 这些submodule、构建脚本和测试已经纳入仓库；`scripts/check_repository.py`会检查gitlink、

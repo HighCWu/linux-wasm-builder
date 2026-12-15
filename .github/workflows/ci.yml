@@ -106,7 +106,7 @@ jobs:
           mkdir -p "$source_root/lld/wasm" "$source_root/linux/arch/wasm/kernel"
           for name in ElfContainer.h ElfContainer.cpp; do
             curl --fail --location --retry 2 --connect-timeout 15 --max-time 120 \
-              "https://raw.githubusercontent.com/HighCWu/llvm-project/$llvm_revision/lld/wasm/$name" \
+              "https://raw.githubusercontent.com/wasys-dev/llvm-project/$llvm_revision/lld/wasm/$name" \
               -o "$source_root/lld/wasm/$name"
           done
           for name in elf_container.h elf_container.c; do
