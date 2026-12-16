@@ -35,7 +35,7 @@ static int compare_mappings(const void *left, const void *right)
 
 static size_t collect_mappings(struct mapping_view *views, size_t capacity)
 {
-	const uintptr_t *descriptor = __wasm_fork_memory_advice_v1;
+	const uintptr_t *descriptor = __wasm_fork_memory_advice;
 	uintptr_t record;
 	size_t count = 0;
 
@@ -112,9 +112,9 @@ static void split_wipe_and_keep(void)
 	memset((void *)base, 0x37, 5 * PAGESIZE);
 	assert(__wasm_madvise((uintptr_t)base, 5 * PAGESIZE, MADV_WIPEONFORK) ==
 		-EOPNOTSUPP);
-	assert(__wasm_madvise_v2((uintptr_t)base, 5 * PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)base, 5 * PAGESIZE,
 		MADV_WIPEONFORK) == 0);
-	assert(__wasm_madvise_v2((uintptr_t)base + 2 * PAGESIZE, PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)base + 2 * PAGESIZE, PAGESIZE,
 		MADV_KEEPONFORK) == 0);
 	expect_layout((uintptr_t)base, split, sizeof(split) / sizeof(split[0]));
 	assert(__wasm_madvise((uintptr_t)base, 5 * PAGESIZE, MADV_KEEPONFORK) ==
@@ -126,7 +126,7 @@ static void split_wipe_and_keep(void)
 
 	/* Both boundary records are needed. Fail after allocating the first one. */
 	fail_after = 1;
-	assert(__wasm_madvise_v2((uintptr_t)base + PAGESIZE, 3 * PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)base + PAGESIZE, 3 * PAGESIZE,
 		MADV_KEEPONFORK) == -ENOMEM);
 	fail_after = -1;
 	expect_layout((uintptr_t)base, split, sizeof(split) / sizeof(split[0]));
@@ -148,16 +148,16 @@ static void munmap_split_and_failed_range(void)
 	const int fixed_flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE;
 	long base = __wasm_mmap(5 * PAGESIZE);
 	assert(base > 0);
-	assert(__wasm_madvise_v2((uintptr_t)base, 5 * PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)base, 5 * PAGESIZE,
 		MADV_WIPEONFORK) == 0);
 	assert(__wasm_munmap((uintptr_t)base + 2 * PAGESIZE, PAGESIZE) == 0);
 	expect_layout((uintptr_t)base, before_refill,
 		sizeof(before_refill) / sizeof(before_refill[0]));
-	assert(__wasm_madvise_v2((uintptr_t)base, 5 * PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)base, 5 * PAGESIZE,
 		MADV_KEEPONFORK) == -ENOMEM);
 	expect_layout((uintptr_t)base, before_refill,
 		sizeof(before_refill) / sizeof(before_refill[0]));
-	assert(__wasm_mmap_v2((uintptr_t)base + 2 * PAGESIZE, PAGESIZE,
+	assert(__wasm_mmap((uintptr_t)base + 2 * PAGESIZE, PAGESIZE,
 		PROT_READ | PROT_WRITE, fixed_flags, -1, 0) == base + 2 * PAGESIZE);
 	expect_layout((uintptr_t)base, after_refill,
 		sizeof(after_refill) / sizeof(after_refill[0]));
@@ -170,7 +170,7 @@ static void remap_inherits_wipe_flag(void)
 	long base = __wasm_mmap(8 * PAGESIZE);
 	assert(base > 0);
 	memset((void *)base, 0x53, 8 * PAGESIZE);
-	assert(__wasm_madvise_v2((uintptr_t)base, 8 * PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)base, 8 * PAGESIZE,
 		MADV_WIPEONFORK) == 0);
 	assert(__wasm_mremap((uintptr_t)base + 2 * PAGESIZE, 2 * PAGESIZE,
 		PAGESIZE, 0) == base + 2 * PAGESIZE);
@@ -198,7 +198,7 @@ static void fixed_remap_inherits_wipe_flag(void)
 	assert(source > 0 && destination > 0 && source != destination);
 	memset((void *)source, 0x61, 2 * PAGESIZE);
 	memset((void *)destination, 0x77, 4 * PAGESIZE);
-	assert(__wasm_madvise_v2((uintptr_t)source, 2 * PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)source, 2 * PAGESIZE,
 		MADV_WIPEONFORK) == 0);
 	assert(__wasm_mremap_fixed((uintptr_t)source, 2 * PAGESIZE,
 		4 * PAGESIZE, (uintptr_t)destination) == destination);
@@ -214,15 +214,15 @@ static void keep_coalesces_mapping_records(void)
 {
 	long base = __wasm_mmap(3 * PAGESIZE);
 	assert(base > 0);
-	assert(__wasm_madvise_v2((uintptr_t)base + PAGESIZE, PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)base + PAGESIZE, PAGESIZE,
 		MADV_KEEPONFORK) == 0);
 	assert(collect_mappings((struct mapping_view[16]){0}, 16) == 1);
 	expect_record((uintptr_t)base, 3 * PAGESIZE, 0);
 	assert(__wasm_mremap((uintptr_t)base, 3 * PAGESIZE, 3 * PAGESIZE, 0) == base);
 
-	assert(__wasm_madvise_v2((uintptr_t)base, 3 * PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)base, 3 * PAGESIZE,
 		MADV_WIPEONFORK) == 0);
-	assert(__wasm_madvise_v2((uintptr_t)base + PAGESIZE, PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)base + PAGESIZE, PAGESIZE,
 		MADV_KEEPONFORK) == 0);
 	static const struct expected_mapping split[] = {
 		{0, PAGESIZE, 1},
@@ -230,7 +230,7 @@ static void keep_coalesces_mapping_records(void)
 		{2 * PAGESIZE, PAGESIZE, 1},
 	};
 	expect_layout((uintptr_t)base, split, sizeof(split) / sizeof(split[0]));
-	assert(__wasm_madvise_v2((uintptr_t)base, 3 * PAGESIZE,
+	assert(__wasm_madvise((uintptr_t)base, 3 * PAGESIZE,
 		MADV_KEEPONFORK) == 0);
 	assert(collect_mappings((struct mapping_view[16]){0}, 16) == 1);
 	expect_record((uintptr_t)base, 3 * PAGESIZE, 0);

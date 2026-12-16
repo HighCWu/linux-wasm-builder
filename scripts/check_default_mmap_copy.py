@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MUSL = ROOT / "sources/musl"
-flag = "--export=__wasm_mmap_init_v1"
+flag = "--export=__wasm_mmap_init"
 assert '"' + flag + '"' in (ROOT / "sources/distro/distro/platform.nix").read_text()
 checker = ROOT / "sources/distro/distro/sdk/check-mmap-capability.mjs"
 compiler = "clang"
@@ -39,8 +39,8 @@ long __wasm_mmap_initialized(size_t rounded, int (*fn)(void *, size_t, void *), 
     profile = work / "profile.json"
     capability = {
         "version": 1,
-        "exportName": "__wasm_mmap_init_v1",
-        "importModule": "linux_mmap_init_v1",
+        "exportName": "__wasm_mmap_init",
+        "importModule": "linux_mmap_init",
         "importName": "copy",
         "requiresKernelExport": "abort_file_mmap",
         "admission": "kernel",
@@ -133,12 +133,12 @@ import {readFileSync} from 'node:fs';
 const wide=process.argv[2]==='64', word=n=>wide?BigInt(n):n;
 let copies=0;
 const {instance}=await WebAssembly.instantiate(readFileSync(process.argv[1]), {
-  linux_mmap_init_v1: { copy(to,length) {
+  linux_mmap_init: { copy(to,length) {
     assert.equal(to,word(65536)); assert.equal(typeof length,wide?'bigint':'number');
     assert.equal(length,word(copies===0?0:3)); copies++; return 0;
   }}
 });
-const map=instance.exports.__wasm_mmap_init_v1;
+const map=instance.exports.__wasm_mmap_init;
 assert.equal(map(word(65536),word(0)),word(65536));
 assert.equal(map(word(65536),word(3)),word(65536));
 assert.equal(map(word(65536),word(65537)),word(-22));
@@ -154,7 +154,7 @@ assert.equal(copies,2);
         )
         # An export name alone is not the installed copy contract.
         fake = work / "fake.c"
-        fake.write_text("long __wasm_mmap_init_v1(void) { return 0; }\n")
+        fake.write_text("long __wasm_mmap_init(void) { return 0; }\n")
         forged = work / f"forged-{bits}.wasm"
         subprocess.run(
             [
@@ -174,4 +174,4 @@ assert.equal(copies,2);
             capture_output=True,
             text=True,
         )
-        assert rejected.returncode != 0 and "linux_mmap_init_v1" in rejected.stderr
+        assert rejected.returncode != 0 and "linux_mmap_init" in rejected.stderr

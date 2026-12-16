@@ -21,7 +21,7 @@ static void scenario(int race)
 	assert(__wasm_mremap(original, PAGESIZE, 2 * PAGESIZE, 0) == original);
 	assert(bytes[0] == 37 && bytes[PAGESIZE - 1] == 37);
 	for (size_t i = PAGESIZE; i < 2 * PAGESIZE; i++) assert(bytes[i] == 0);
-	long neighbor = __wasm_mmap_v2(original + 2 * PAGESIZE, 2 * PAGESIZE,
+	long neighbor = __wasm_mmap(original + 2 * PAGESIZE, 2 * PAGESIZE,
 		3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
 	assert(neighbor == original + 2 * PAGESIZE);
 	memset((void *)neighbor, 91, 2 * PAGESIZE);
@@ -67,7 +67,7 @@ static void partial_move(int mode)
 	long source = original + start * PAGESIZE;
 	long neighbor = 0;
 	if (mode == 2) {
-		neighbor = __wasm_mmap_v2(original + 6 * PAGESIZE, 2 * PAGESIZE,
+		neighbor = __wasm_mmap(original + 6 * PAGESIZE, 2 * PAGESIZE,
 			3, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
 		assert(neighbor == original + 6 * PAGESIZE);
 		memset((void *)neighbor, 91, 2 * PAGESIZE);
@@ -89,11 +89,11 @@ static void partial_move(int mode)
 	for (size_t i = 0; i < 6; i++)
 		if (i < start || i >= start + 2) {
 			assert(base[i * PAGESIZE] == 11 + i);
-			assert(__wasm_mmap_v2(original + i * PAGESIZE, PAGESIZE, 3,
+			assert(__wasm_mmap(original + i * PAGESIZE, PAGESIZE, 3,
 				MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == -EEXIST);
 		}
 	assert(__wasm_mremap(source, 2 * PAGESIZE, 3 * PAGESIZE, 0) == -EFAULT);
-	assert(__wasm_mmap_v2(source, 2 * PAGESIZE, 3,
+	assert(__wasm_mmap(source, 2 * PAGESIZE, 3,
 		MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == source);
 	assert(*(unsigned char *)source == 0);
 	assert(__wasm_munmap(moved, 3 * PAGESIZE) == 0);
@@ -112,7 +112,7 @@ static void partial_shrink(void)
 	fail_after = -1;
 	assert(live_allocations == 2 && mappings->length == 6 * PAGESIZE);
 	assert(__wasm_mremap(original + PAGESIZE, 2 * PAGESIZE, PAGESIZE, 0) == original + PAGESIZE);
-	assert(__wasm_mmap_v2(original + 2 * PAGESIZE, PAGESIZE, 3,
+	assert(__wasm_mmap(original + 2 * PAGESIZE, PAGESIZE, 3,
 		MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == original + 2 * PAGESIZE);
 	for (size_t i = 0; i < 6; i++) assert(base[i * PAGESIZE] == (i == 2 ? 0 : 21 + i));
 	assert(__wasm_mremap(original + 4 * PAGESIZE, 2 * PAGESIZE, PAGESIZE, 0) == original + 4 * PAGESIZE);
@@ -160,7 +160,7 @@ static void private_sync(void)
 	assert(__wasm_msync(original, 3 * PAGESIZE, MS_SYNC) == -ENOMEM);
 	assert(__wasm_msync(original, PAGESIZE, MS_SYNC) == 0);
 	assert(__wasm_msync(original + 2 * PAGESIZE, PAGESIZE, MS_SYNC) == 0);
-	assert(__wasm_mmap_v2(original + PAGESIZE, PAGESIZE, 3,
+	assert(__wasm_mmap(original + PAGESIZE, PAGESIZE, 3,
 		MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == original + PAGESIZE);
 	fail_after = 0; /* Validation does not allocate or require a producer. */
 	assert(__wasm_msync(original, 3 * PAGESIZE, MS_SYNC) == 0);
@@ -187,7 +187,7 @@ static void discard_pages(void)
 	assert(__wasm_madvise(original + PAGESIZE, PAGESIZE, MADV_DONTNEED) == 0);
 	for (size_t i = 0; i < 3 * PAGESIZE; i++)
 		assert(bytes[i] == (i >= PAGESIZE && i < 2 * PAGESIZE ? 0 : 71));
-	assert(__wasm_mmap_v2(original + PAGESIZE, PAGESIZE, 3,
+	assert(__wasm_mmap(original + PAGESIZE, PAGESIZE, 3,
 		MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == -EEXIST);
 	assert(__wasm_madvise(0, 0, MADV_DONTNEED) == 0);
 	assert(__wasm_madvise(original + 1, 0, MADV_NORMAL) == -EINVAL);
@@ -197,7 +197,7 @@ static void discard_pages(void)
 	assert(__wasm_munmap(original + PAGESIZE, PAGESIZE) == 0);
 	assert(__wasm_madvise(original, 3 * PAGESIZE, MADV_DONTNEED) == -ENOMEM);
 	assert(bytes[0] == 71 && bytes[2 * PAGESIZE] == 71);
-	assert(__wasm_mmap_v2(original + PAGESIZE, PAGESIZE, 3,
+	assert(__wasm_mmap(original + PAGESIZE, PAGESIZE, 3,
 		MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == original + PAGESIZE);
 	memset(bytes, 19, 3 * PAGESIZE);
 	fail_after = 0;
@@ -207,7 +207,7 @@ static void discard_pages(void)
 	memset(bytes, 29, 3 * PAGESIZE);
 	assert(__wasm_madvise(original, 3 * PAGESIZE, MADV_FREE) == 0);
 	for (size_t i = 0; i < 3 * PAGESIZE; i++) assert(bytes[i] == 0);
-	assert(__wasm_mmap_v2(original, 3 * PAGESIZE, 3,
+	assert(__wasm_mmap(original, 3 * PAGESIZE, 3,
 		MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == -EEXIST);
 	assert(__wasm_munmap(original, 3 * PAGESIZE) == 0);
 	assert(__wasm_madvise(original, PAGESIZE, MADV_DONTNEED) == -ENOMEM);
@@ -218,7 +218,7 @@ static void discard_pages(void)
 	assert(__wasm_madvise(file + PAGESIZE, PAGESIZE, MADV_DONTNEED) == -EOPNOTSUPP);
 	assert(*(unsigned char *)file == 71);
 	assert(__wasm_munmap(file, PAGESIZE) == 0);
-	assert(__wasm_mmap_v2(file, PAGESIZE, 3,
+	assert(__wasm_mmap(file, PAGESIZE, 3,
 		MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == file);
 	memset((void *)file, 33, PAGESIZE);
 	assert(__wasm_madvise(file, 2 * PAGESIZE, MADV_DONTNEED) == -EOPNOTSUPP);
@@ -237,7 +237,7 @@ static void fixed_mapping(void)
 		fail_after = failure;
 		assert(__wasm_mmap_fixed(base + 2 * PAGESIZE, PAGESIZE) == -ENOMEM);
 		fail_after = -1;
-		assert(__wasm_mmap_v2(base, 6 * PAGESIZE, 3, flags, -1, 0) == -EEXIST);
+		assert(__wasm_mmap(base, 6 * PAGESIZE, 3, flags, -1, 0) == -EEXIST);
 		for (size_t i = 0; i < 6 * PAGESIZE; i++) assert(((unsigned char *)base)[i] == 71);
 		assert(__wasm_munmap(base, 6 * PAGESIZE) == 0);
 	}
@@ -301,7 +301,7 @@ static void fixed_remap(void)
 		assert(bytes[5 * PAGESIZE + i] == (i < 2 * PAGESIZE ? 11 + i / PAGESIZE : 0));
 	assert(bytes[0] == 10 && bytes[3 * PAGESIZE] == 13 && bytes[4 * PAGESIZE] == 14);
 	assert(__wasm_msync(base + PAGESIZE, 2 * PAGESIZE, MS_SYNC) == -ENOMEM);
-	assert(__wasm_mmap_v2(base + PAGESIZE, 2 * PAGESIZE, 3,
+	assert(__wasm_mmap(base + PAGESIZE, 2 * PAGESIZE, 3,
 		MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == base + PAGESIZE);
 	assert(__wasm_mremap_fixed(base + 5 * PAGESIZE, 3 * PAGESIZE,
 		PAGESIZE, base + 3 * PAGESIZE) == base + 3 * PAGESIZE);
@@ -477,7 +477,7 @@ static uintptr_t advised_begin;
 static size_t advised_length;
 static void advise_source_wipe(void)
 {
-	assert(__wasm_madvise_v2(advised_begin, advised_length, MADV_WIPEONFORK) == 0);
+	assert(__wasm_madvise(advised_begin, advised_length, MADV_WIPEONFORK) == 0);
 }
 
 static void dontunmap_nonfixed(void)
@@ -490,13 +490,13 @@ static void dontunmap_nonfixed(void)
 	take_snapshot(&snapshot);
 	assert(__wasm_mremap(base, 2 * PAGESIZE, 2 * PAGESIZE,
 		MREMAP_MAYMOVE | MREMAP_DONTUNMAP) == -EOPNOTSUPP);
-	assert(__wasm_mremap_dontunmap_v1(source, 2 * PAGESIZE, 2 * PAGESIZE,
+	assert(__wasm_mremap_dontunmap(source, 2 * PAGESIZE, 2 * PAGESIZE,
 		MREMAP_DONTUNMAP, 0) == -EINVAL);
-	assert(__wasm_mremap_dontunmap_v1(source, PAGESIZE, 2 * PAGESIZE,
+	assert(__wasm_mremap_dontunmap(source, PAGESIZE, 2 * PAGESIZE,
 		MREMAP_MAYMOVE | MREMAP_DONTUNMAP, 0) == -EINVAL);
-	assert(__wasm_mremap_dontunmap_v1(source + 1, 2 * PAGESIZE, 2 * PAGESIZE,
+	assert(__wasm_mremap_dontunmap(source + 1, 2 * PAGESIZE, 2 * PAGESIZE,
 		MREMAP_MAYMOVE | MREMAP_DONTUNMAP, 0) == -EINVAL);
-	assert(__wasm_mremap_dontunmap_v1(base + 4 * PAGESIZE, PAGESIZE, PAGESIZE,
+	assert(__wasm_mremap_dontunmap(base + 4 * PAGESIZE, PAGESIZE, PAGESIZE,
 		MREMAP_MAYMOVE | MREMAP_DONTUNMAP, 0) == -EFAULT);
 	assert_snapshot(&snapshot);
 	assert_page_values(base, 4, 20);
@@ -504,7 +504,7 @@ static void dontunmap_nonfixed(void)
 	for (int failure = 0; failure < 2; failure++) {
 		take_snapshot(&snapshot);
 		fail_after = failure;
-		assert(__wasm_mremap_dontunmap_v1(source, 2 * PAGESIZE, 2 * PAGESIZE,
+		assert(__wasm_mremap_dontunmap(source, 2 * PAGESIZE, 2 * PAGESIZE,
 			MREMAP_MAYMOVE | MREMAP_DONTUNMAP, 0) == -ENOMEM);
 		fail_after = -1;
 		assert_snapshot(&snapshot);
@@ -516,7 +516,7 @@ static void dontunmap_nonfixed(void)
 	advised_begin = source;
 	advised_length = 2 * PAGESIZE;
 	allocation_hook = advise_source_wipe;
-	long copy = __wasm_mremap_dontunmap_v1(source, 2 * PAGESIZE, 2 * PAGESIZE,
+	long copy = __wasm_mremap_dontunmap(source, 2 * PAGESIZE, 2 * PAGESIZE,
 		MREMAP_MAYMOVE | MREMAP_DONTUNMAP, 0);
 	assert(copy > 0 && (uintptr_t)copy != source);
 	assert(allocation_hook == NULL);
@@ -549,10 +549,10 @@ static void dontunmap_fixed_same_backing(void)
 	assert(base > 0);
 	unsigned char *bytes = (void *)base;
 	fill_page_values(base, 8, 40);
-	assert(__wasm_madvise_v2(base, 8 * PAGESIZE, MADV_WIPEONFORK) == 0);
+	assert(__wasm_madvise(base, 8 * PAGESIZE, MADV_WIPEONFORK) == 0);
 	struct allocator_snapshot snapshot;
 	take_snapshot(&snapshot);
-	assert(__wasm_mremap_dontunmap_v1(base + 2 * PAGESIZE, 2 * PAGESIZE,
+	assert(__wasm_mremap_dontunmap(base + 2 * PAGESIZE, 2 * PAGESIZE,
 		2 * PAGESIZE, MREMAP_MAYMOVE | MREMAP_FIXED | MREMAP_DONTUNMAP,
 		base + 3 * PAGESIZE) == -EINVAL);
 	assert_snapshot(&snapshot);
@@ -561,7 +561,7 @@ static void dontunmap_fixed_same_backing(void)
 	for (int failure = 0; failure < 2; failure++) {
 		take_snapshot(&snapshot);
 		fail_after = failure;
-		assert(__wasm_mremap_dontunmap_v1(base + 2 * PAGESIZE, 2 * PAGESIZE,
+		assert(__wasm_mremap_dontunmap(base + 2 * PAGESIZE, 2 * PAGESIZE,
 			2 * PAGESIZE, MREMAP_MAYMOVE | MREMAP_FIXED | MREMAP_DONTUNMAP,
 			base + 5 * PAGESIZE) == -ENOMEM);
 		fail_after = -1;
@@ -569,7 +569,7 @@ static void dontunmap_fixed_same_backing(void)
 		assert_page_values(base, 8, 40);
 	}
 
-	assert(__wasm_mremap_dontunmap_v1(base + 2 * PAGESIZE, 2 * PAGESIZE,
+	assert(__wasm_mremap_dontunmap(base + 2 * PAGESIZE, 2 * PAGESIZE,
 		2 * PAGESIZE, MREMAP_MAYMOVE | MREMAP_FIXED | MREMAP_DONTUNMAP,
 		base + 5 * PAGESIZE) == base + 5 * PAGESIZE);
 	const unsigned char expected[] = {40, 41, 0, 0, 44, 42, 43, 47};
@@ -594,20 +594,20 @@ static void dontunmap_fixed_cross_backing(void)
 		mapping_containing(destination_base)->allocation);
 	fill_page_values(source_base, 8, 50);
 	fill_page_values(destination_base, 8, 80);
-	assert(__wasm_madvise_v2(source_base, 8 * PAGESIZE, MADV_WIPEONFORK) == 0);
+	assert(__wasm_madvise(source_base, 8 * PAGESIZE, MADV_WIPEONFORK) == 0);
 	struct allocator_snapshot snapshot;
 	take_snapshot(&snapshot);
 	uintptr_t outside = ((uintptr_t)&snapshot + PAGESIZE - 1) & -(uintptr_t)PAGESIZE;
 	assert(outside + 2 * PAGESIZE <= (uintptr_t)source_base ||
 		outside >= (uintptr_t)source_base + 8 * PAGESIZE);
-	assert(__wasm_mremap_dontunmap_v1(source_base + 2 * PAGESIZE, 2 * PAGESIZE,
+	assert(__wasm_mremap_dontunmap(source_base + 2 * PAGESIZE, 2 * PAGESIZE,
 		2 * PAGESIZE, MREMAP_MAYMOVE | MREMAP_FIXED | MREMAP_DONTUNMAP,
 		outside) == -ENOMEM);
 	assert_snapshot(&snapshot);
 	assert_page_values(source_base, 8, 50);
 	assert_page_values(destination_base, 8, 80);
 
-	assert(__wasm_mremap_dontunmap_v1(source_base + 2 * PAGESIZE, 2 * PAGESIZE,
+	assert(__wasm_mremap_dontunmap(source_base + 2 * PAGESIZE, 2 * PAGESIZE,
 		2 * PAGESIZE, MREMAP_MAYMOVE | MREMAP_FIXED | MREMAP_DONTUNMAP,
 		destination_base + 3 * PAGESIZE) == destination_base + 3 * PAGESIZE);
 	const unsigned char source_expected[] = {50, 51, 0, 0, 54, 55, 56, 57};
@@ -640,7 +640,7 @@ static void dontunmap_revalidation_and_initialized(void)
 	memset((void *)guard, 91, 2 * PAGESIZE);
 	invalidated = base;
 	allocation_hook = invalidate_source;
-	assert(__wasm_mremap_dontunmap_v1(base, 2 * PAGESIZE, 2 * PAGESIZE,
+	assert(__wasm_mremap_dontunmap(base, 2 * PAGESIZE, 2 * PAGESIZE,
 		MREMAP_MAYMOVE | MREMAP_DONTUNMAP, 0) == -EFAULT);
 	assert(allocation_hook == NULL);
 	assert(mapping_count() == 1 && mapping_containing(guard)->address == (void *)guard);
@@ -656,9 +656,9 @@ static void dontunmap_revalidation_and_initialized(void)
 	memset((void *)destination, 73, 2 * PAGESIZE);
 	struct allocator_snapshot snapshot;
 	take_snapshot(&snapshot);
-	assert(__wasm_mremap_dontunmap_v1(file, 2 * PAGESIZE, 2 * PAGESIZE,
+	assert(__wasm_mremap_dontunmap(file, 2 * PAGESIZE, 2 * PAGESIZE,
 		MREMAP_MAYMOVE | MREMAP_DONTUNMAP, 0) == -EOPNOTSUPP);
-	assert(__wasm_mremap_dontunmap_v1(file, 2 * PAGESIZE, 2 * PAGESIZE,
+	assert(__wasm_mremap_dontunmap(file, 2 * PAGESIZE, 2 * PAGESIZE,
 		MREMAP_MAYMOVE | MREMAP_FIXED | MREMAP_DONTUNMAP,
 		destination) == -EOPNOTSUPP);
 	assert_snapshot(&snapshot);

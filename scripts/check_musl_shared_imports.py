@@ -16,7 +16,7 @@ MUSL = ROOT / "sources/musl"
 recipe = (ROOT / "sources/distro/distro/musl/package.nix").read_text()
 link_flags = re.search(r"^\s*LDFLAGS_AUTO=(.+)$", recipe, re.M).group(1)
 source = (MUSL / "src/linux/brk.c").read_text()
-layout = source[source.index('__attribute__((export_name("__wasm_brk_layout_v1")))') :]
+layout = source[source.index('__attribute__((export_name("__wasm_brk_layout")))') :]
 layout = layout[: layout.index("\n}\n") + 3]
 longjmp = (
     (MUSL / "src/setjmp/wasm32/wasm_longjmp.c")
@@ -51,7 +51,7 @@ const got=Object.fromEntries(Object.entries({__heap_end:16384,__global_base:4096
 await assert.rejects(()=>WebAssembly.instantiate(module,{env,'GOT.mem':{}}),WebAssembly.LinkError);
 const instance=await WebAssembly.instantiate(module,{env,'GOT.mem':got});
 instance.exports.__wasm_apply_data_relocs?.();instance.exports.__wasm_call_ctors?.();
-const pointer=Number(instance.exports.__wasm_brk_layout_v1()),view=new DataView(memory.buffer);
+const pointer=Number(instance.exports.__wasm_brk_layout()),view=new DataView(memory.buffer);
 assert.deepEqual([0,1,2].map(i=>wide?Number(view.getBigUint64(pointer+i*8,true)):view.getUint32(pointer+i*4,true)),[16384,4096,8192]);
 try {instance.exports.__wasm_longjmp(word(32768),7);assert.fail('SjLj must throw');}
 catch(error){assert(error instanceof WebAssembly.Exception);assert(error.is(tag));

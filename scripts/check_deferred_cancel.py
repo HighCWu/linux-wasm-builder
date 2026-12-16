@@ -142,7 +142,7 @@ with tempfile.TemporaryDirectory(prefix="wasm-cancel-") as tmp:
             subprocess.run(["node", "--input-type=module", "-e", r'''
 import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 const module=await WebAssembly.compile(readFileSync(process.argv[1]));
-assert(WebAssembly.Module.exports(module).some(x=>x.name==='__wasm_signal_handler_v2' && x.kind==='function'));
+assert(WebAssembly.Module.exports(module).some(x=>x.name==='__wasm_signal_handler' && x.kind==='function'));
 ''', str(trampoline)], check=True)
             helpers = []
             tag_source = work / "tag.s"

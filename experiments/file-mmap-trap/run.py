@@ -56,7 +56,7 @@ const initializer = trap => {
     0,97,115,109,1,0,0,0,
     ...section(1,[1,0x60,2,value,value,1,value]),
     ...section(3,[1,0]),
-    ...section(7,[1,...name('__wasm_mmap_init_v1'),0,0]),
+    ...section(7,[1,...name('__wasm_mmap_init'),0,0]),
     ...section(10,[1,body.length,...body])
   ]))).exports;
 };
@@ -71,7 +71,7 @@ const call = () => call_kernel_entry(instance.exports,width,() => instance.expor
 const state = () => [0,1,2,3,4].map(i => Number(instance.exports.resource(i)));
 if (process.argv[5] === 'true') {
   assert.equal(instance.exports.abort_file_mmap,undefined);
-  selected = {__wasm_mmap_init_v1: () => assert.fail('unsupported kernel must not invoke user allocator')};
+  selected = {__wasm_mmap_init: () => assert.fail('unsupported kernel must not invoke user allocator')};
   assert.equal(bridge.capabilities(selected),0);
   assert.equal(call(),word(-95));
   assert.deepEqual(state(),[0,0,0,0,0],'normal refusal must release actual C callback resources');
@@ -80,7 +80,7 @@ if (process.argv[5] === 'true') {
 }
 assert.equal(call(),word(65536));
 assert.deepEqual(state(),[0,0,0,0,0],'normal return must clean actual C resources');
-selected = {__wasm_mmap_init_v1: () => word(-12)};
+selected = {__wasm_mmap_init: () => word(-12)};
 assert.equal(call(),word(-12));
 assert.deepEqual(state(),[0,0,0,0,0],'ordinary errno must also clean actual C resources');
 selected = initializer(true);
