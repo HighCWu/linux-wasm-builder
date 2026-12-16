@@ -42,6 +42,12 @@ prefix = r'''
 /* Kernel inline definitions permit unused architecture-only helpers. */
 #define inline inline __attribute__((unused))
 #define __always_inline inline __attribute__((always_inline))
+#define likely(x) __builtin_expect(!!(x), 1)
+#define unlikely(x) __builtin_expect(!!(x), 0)
+typedef struct { int counter; } atomic_t;
+static inline int atomic_read(const atomic_t *v) { return v->counter; }
+struct wasm_fast_global_state { atomic_t worker_checkpoint; atomic_t remote_published; };
+static struct wasm_fast_global_state wasm_fast_global_state = { { 1 }, { 0 } };
 #define BUG_ON(bad) do { if (bad) __builtin_trap(); } while (0)
 #define BUG() __builtin_trap()
 #define barrier_data(ptr) __asm__ __volatile__("" : : "r"(ptr) : "memory")
