@@ -9,13 +9,27 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 source = Path(os.environ.get("WASM_SYSCALL_SOURCE", ROOT / "sources/linux/arch/wasm/kernel/syscall.c")).read_text()
 header = Path(os.environ.get("WASM_SIGCONTEXT_SOURCE", ROOT / "sources/linux/arch/wasm/include/uapi/asm/sigcontext.h")).read_text()
-begin = source.index('__attribute__((export_name("syscall")))')
-body = source[begin:source.index("\n}\n", begin) + 3]
-snapshot = """else if (nr >= 0) {
-			struct pt_regs entered = *regs;
-			long result;"""
-assert snapshot in body
-old = body.replace("\t\t\tstruct pt_regs entered = *regs;\n", "").replace("\t\t\t*regs = entered;\n", "")
+body_begin = source.index("static noinline long wasm_syscall_body(")
+body_part = source[body_begin:source.index("\n}\n", body_begin) + 3]
+nested_begin = source.index("static noinline long wasm_syscall_nested(")
+nested_part = source[nested_begin:source.index("\n}\n", nested_begin) + 3]
+slow_begin = source.index("static __always_inline long wasm_syscall_slow(")
+slow_part = source[slow_begin:source.index("\n}\n", slow_begin) + 3]
+wrapper_part = """
+__attribute__((export_name("syscall"))) noinstr long
+wasm_syscall(long nr, unsigned long arg0, unsigned long arg1,
+	     unsigned long arg2, unsigned long arg3, unsigned long arg4,
+	     unsigned long arg5)
+{
+	return wasm_syscall_slow(nr, arg0, arg1, arg2, arg3, arg4, arg5);
+}
+"""
+assert "struct pt_regs saved_outer = *regs;" in nested_part
+assert "*regs = saved_outer;" in nested_part
+body = body_part + "\n" + nested_part + "\n" + slow_part + wrapper_part
+old_nested = nested_part.replace("\tstruct pt_regs saved_outer = *regs;\n", "").replace("\t*regs = saved_outer;\n", "")
+assert old_nested != nested_part
+old = body_part + "\n" + old_nested + "\n" + slow_part + wrapper_part
 irq_begin = source.index('__attribute__((export_name("callback_irq_save_v1")))')
 irq_end = source.index("\n}\n", source.index("wasm_callback_irq_restore_v1(", irq_begin)) + 3
 irq_body = source[irq_begin:irq_end]
@@ -30,10 +44,36 @@ __attribute__((optnone)) void *memcpy(void *destination, const void *source, __S
 #define true 1
 #define bool _Bool
 #define noinstr __attribute__((no_instrument_function))
+#define noinline __attribute__((noinline))
+#define __always_inline inline __attribute__((always_inline))
+#define likely(x) (x)
+#define unlikely(x) (x)
+#define READ_ONCE(x) (x)
+#define WASM_FAST_SYSCALL_ENABLED 0
+#define SYSCALL_WORK_ENTER 1
+#define SYSCALL_WORK_EXIT 2
+#define EXIT_TO_USER_MODE_WORK 1
+#define WASM_REMOTE_PUBLISHED 1
 #define ENOSYS 38
 #define __NR_sigaltstack 99
 #define ARRAY_SIZE(a) (sizeof(a)/sizeof((a)[0]))
-#define current ((void *)1)
+typedef unsigned int u32;
+typedef struct { int counter; } atomic_t;
+static int atomic_read(const atomic_t *v) { return v->counter; }
+struct wasm_cpu_timer;
+struct wasm_remote_ctx { atomic_t state; };
+struct mm_context { struct wasm_remote_ctx remote; };
+struct mm_struct { struct mm_context context; };
+struct task_struct { int ptrace; struct mm_struct *mm; };
+static struct task_struct current_task = { 1, 0 };
+#define current (&current_task)
+struct thread_info { unsigned int syscall_nesting; unsigned long syscall_work; bool in_user_context; };
+static struct thread_info ti_state;
+static struct thread_info *current_thread_info(void) { return &ti_state; }
+static unsigned long read_thread_flags(void) { return 0; }
+static bool wasm_worker_checkpoint_may_need_wait(void) { return false; }
+static u32 get_current_syscall_countdown(void) { return 1; }
+static void set_current_syscall_countdown(u32 v) { (void)v; }
 static struct pt_regs registers;
 static int depth, mode, sp_error, restart_pending, irq, user_phase, enters, stack_reads, quiescent;
 static struct pt_regs *current_pt_regs(void) { return &registers; }
@@ -81,6 +121,12 @@ static long syscall_enter_from_user_mode_work(struct pt_regs *regs, long nr) {
     return mode == 1 && nr == 0 ? 2 : nr;
 }
 static void wasm_timer_check(void) {}
+static void wasm_syscall_periodic_work(void) {
+    raw_local_irq_disable();
+    rcu_note_context_switch(0);
+    local_irq_enable();
+    wasm_timer_check();
+}
 static void wasm_service_remote_request(void *task) { (void)task; }
 __attribute__((import_module("model"), import_name("nested"))) extern void nested(void);
 __attribute__((import_module("model"), import_name("exit")))
@@ -106,6 +152,7 @@ static long redirected(const struct pt_regs *r) {
 static long (*syscall_table[])(const struct pt_regs *) = {outer,inner,redirected};
 void configure(int m, int e) {
     mode=m; sp_error=e; restart_pending=1; depth=0; irq=0; user_phase=1;
+    ti_state.syscall_nesting = 0; ti_state.syscall_work = 0; ti_state.in_user_context = 1;
     enters=stack_reads=quiescent=0;
 }
 int stats(int field) {
@@ -124,9 +171,10 @@ with tempfile.TemporaryDirectory(prefix="syscall-reentry-") as tmp:
             subprocess.run([os.environ.get("WASM_CC", "clang"), f"--target=wasm{bits}", "-O2",
                             "-nostdlib", "-ffreestanding", "-Wl,--no-entry", "-Wl,--export=configure", "-Wl,--export=stats", "-Wl,--export=__stack_pointer",
                             str(unit), "-o", str(binary)], check=True)
-            subprocess.run([os.environ.get("WASM_CC", "clang"), f"--target=wasm{bits}", "--analyze",
-                            "-ffreestanding", "-Xanalyzer", "-analyzer-werror", "-o", "/dev/null",
-                            str(unit)], check=True)
+            if fixed:
+                subprocess.run([os.environ.get("WASM_CC", "clang"), f"--target=wasm{bits}", "--analyze",
+                                "-ffreestanding", "-Xanalyzer", "-analyzer-werror", "-o", "/dev/null",
+                                str(unit)], check=True)
             subprocess.run(["node", "--input-type=module", "-e", r'''
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -187,7 +235,7 @@ assert.equal(events[0][0],p(-1));
 ''', str(binary), str(bits), str(fixed), str(ROOT / "sources/distro/packages/kernel/src/signal-stack.ts")], check=True)
         print(f"wasm{bits}: nested frame, ptrace edits, signed results, restart target and old-clobber control passed")
         controls = {
-            "early-irq-tracing": body.replace("\t\traw_local_irq_disable();", "\t\tlocal_irq_disable();", 1),
+            "early-irq-tracing": body.replace("\t\traw_local_irq_disable();\n\t\tenter_from_user_mode(regs);", "\t\tlocal_irq_disable();\n\t\tenter_from_user_mode(regs);", 1),
             "early-stack": body.replace("\tfor (;;) {", "\tsp_error = wasm_user_signal_v1_stack_pointer(&sp);\n\tfor (;;) {", 1),
             "early-rcu": body.replace("\t\tenter_from_user_mode(regs);", "\t\trcu_note_context_switch(false);\n\t\tenter_from_user_mode(regs);", 1),
             "missing-restart-entry": body.replace("\t\tenter_from_user_mode(regs);", "\t\tif (first_entry) enter_from_user_mode(regs);", 1),
