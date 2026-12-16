@@ -37,6 +37,7 @@ struct wasm_signal_frame;
 static struct thread_info {
     const kernel_siginfo_t *active_siginfo;
     struct wasm_signal_frame *active_signal_frame;
+    unsigned int syscall_nesting;
 } state;
 #define current_thread_info() (&state)
 static int copy_to_user(void *to, const void *from, size_t size) {
