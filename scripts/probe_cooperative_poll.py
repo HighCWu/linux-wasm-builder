@@ -30,12 +30,12 @@ const module=await WebAssembly.compile(readFileSync(file));
 const {user_module_imports_supported}=await import(pathToFileURL(process.argv[4]));
 assert(user_module_imports_supported(module),'actual compiler object satisfies module admission');
 assert.deepEqual(WebAssembly.Module.imports(module).filter(i=>i.kind==='function'),
- [{module:'linux_user_poll_v1',name:'checkpoint',kind:'function'}]);
+ [{module:'linux_user_poll',name:'checkpoint',kind:'function'}]);
 const memory=new WebAssembly.Memory({initial:word(8),maximum:word(16),shared:true,address:wide?'i64':'i32'});
 const threads=[];
 for(let index=0;index<2;index++){
  const state={instance:undefined,polls:0,throws:false,refuses:false};
- const instance=await WebAssembly.instantiate(module,{env:{memory},linux_user_poll_v1:{checkpoint(){
+ const instance=await WebAssembly.instantiate(module,{env:{memory},linux_user_poll:{checkpoint(){
   state.polls++;
   if(state.throws){state.throws=false;throw sentinel;}
   if(state.refuses)return -95;

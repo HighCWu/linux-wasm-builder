@@ -516,7 +516,7 @@ const bridge={exports:{...main.exports,
  during_start:()=>{fromStart=processLoader.symbol(word(memoryAddress,0),unaddressedPointer);
   assert.notEqual(fromStart,word(memoryAddress,0),'dlsym in start resolves a new main pointer');},
  __indirect_function_table:table,
- __wasm_dlopen_io_v1:()=>1,
+ __wasm_dlopen_io:()=>1,
  __wasm_dlopen_allocate:allocate,
  __wasm_dlopen_deallocate:deallocate,
  __wasm_dlopen_library_path:()=>environmentPointer,

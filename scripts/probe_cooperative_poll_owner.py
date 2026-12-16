@@ -14,11 +14,11 @@ import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';
 const [file,bits]=process.argv.slice(2),wide=bits==='64',type=wide?'i64':'i32',word=n=>wide?BigInt(n):n;
 const module=await WebAssembly.compile(readFileSync(file));
 assert.deepEqual(WebAssembly.Module.imports(module).map(i=>`${i.module}.${i.name}:${i.kind}`).sort(),
- ['env.memory:memory','linux_user_poll_v2.checkpoint:function','linux_user_poll_v2.thread_pointer:global']);
+ ['env.memory:memory','linux_user_poll.checkpoint:function','linux_user_poll.thread_pointer:global']);
 const memory=new WebAssembly.Memory({initial:word(8),maximum:word(16),shared:true,address:type});
 const create=async(id)=>{
  const state={calls:0,tp:new WebAssembly.Global({value:type,mutable:true},word(id))};
- state.instance=await WebAssembly.instantiate(module,{env:{memory},linux_user_poll_v2:{thread_pointer:state.tp,checkpoint(){state.calls++;return 0;}}});
+ state.instance=await WebAssembly.instantiate(module,{env:{memory},linux_user_poll:{thread_pointer:state.tp,checkpoint(){state.calls++;return 0;}}});
  assert.equal(state.instance.exports.__wasm_user_poll_abi(),2);
  return state;
 };
@@ -37,7 +37,7 @@ parent.tp.value=word(0);saved=bytes();run(parent,8192);assert.deepEqual(bytes(),
 parent.tp.value=word(1);run(parent,4096);assert.equal(parent.calls,2,'ready state resumes independently');
 for(const descriptor of [{value:type,mutable:false},{value:wide?'i32':'i64',mutable:true}]){
  const wrong=new WebAssembly.Global(descriptor,descriptor.value==='i64'?0n:0);
- await assert.rejects(()=>WebAssembly.instantiate(module,{env:{memory},linux_user_poll_v2:{thread_pointer:wrong,checkpoint:()=>0}}),WebAssembly.LinkError);
+ await assert.rejects(()=>WebAssembly.instantiate(module,{env:{memory},linux_user_poll:{thread_pointer:wrong,checkpoint:()=>0}}),WebAssembly.LinkError);
 }
 """
 with tempfile.TemporaryDirectory(prefix="cooperative-poll-owner-") as tmp:
