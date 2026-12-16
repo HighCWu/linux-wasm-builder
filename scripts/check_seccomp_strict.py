@@ -48,8 +48,12 @@ assert "READ_ONCE(current->seccomp.mode) == SECCOMP_MODE_STRICT" in entry
 worker = (ROOT / "sources/distro/packages/kernel/src/worker.ts").read_text()
 assert worker.count("kernel_instance.exports.seccomp_strict_v1?.() === 1") == 2
 assert "dispatch_fork_checkpoint(" in worker and "dispatch_fork_syscall(" in worker
-assert entry.index("syscall_enter_from_user_mode_work(regs, nr)") < entry.index(
+assert "(SYSCALL_WORK_ENTER | SYSCALL_WORK_EXIT)" in entry
+assert entry.index("(SYSCALL_WORK_ENTER | SYSCALL_WORK_EXIT)") < entry.index(
     "syscall_table[nr](regs)"
+)
+assert entry.index("syscall_enter_from_user_mode_work(regs, nr)") < entry.index(
+    "regs->syscall_return = syscall_table[nr](regs)"
 )
 common = source("include/linux/entry-common.h")
 assert common.index("arch_ptrace_report_syscall_entry(regs)") < common.index(
