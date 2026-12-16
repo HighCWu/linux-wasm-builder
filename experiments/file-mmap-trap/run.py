@@ -21,7 +21,7 @@ source = Path(os.environ.get("WASM_MMAP_COPY_SOURCE",
                             root / "sources/linux/arch/wasm/kernel/mmap_file.c")).read_text()
 source = re.sub(r"^#include[^\n]*\n", "", source, flags=re.M)
 if args.old_kernel:
-    marker = '__attribute__((export_name("abort_file_mmap_v1")))'
+    marker = '__attribute__((export_name("abort_file_mmap")))'
     assert source.count(marker) == 1
     source = source.replace(marker, "")
 shim = (directory / "shim.c").read_text()
@@ -63,14 +63,14 @@ const initializer = trap => {
 let bridge, selected = initializer(false);
 const {instance} = await WebAssembly.instantiate(readFileSync(process.argv[1]), {bridge: {
   map: (...args) => bridge.map(selected,...args,() => {
-    if (process.argv[4] !== 'true') instance.exports.abort_file_mmap_v1();
+    if (process.argv[4] !== 'true') instance.exports.abort_file_mmap();
   })
 }});
 bridge = new FileMmapCopy(instance.exports.memory,width,() => instance.exports);
 const call = () => call_kernel_entry(instance.exports,width,() => instance.exports.run());
 const state = () => [0,1,2,3,4].map(i => Number(instance.exports.resource(i)));
 if (process.argv[5] === 'true') {
-  assert.equal(instance.exports.abort_file_mmap_v1,undefined);
+  assert.equal(instance.exports.abort_file_mmap,undefined);
   selected = {__wasm_mmap_init_v1: () => assert.fail('unsupported kernel must not invoke user allocator')};
   assert.equal(bridge.capabilities(selected),0);
   assert.equal(call(),word(-95));

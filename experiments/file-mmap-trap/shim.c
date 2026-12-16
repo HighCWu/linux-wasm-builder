@@ -80,7 +80,7 @@ static ssize_t kernel_read(struct file *file, void *target, size_t length, loff_
 	return length;
 }
 __attribute__((import_module("bridge"), import_name("map")))
-extern long wasm_user_mmap_init_v1_map(unsigned long, const void *, unsigned long);
+extern long wasm_user_mmap_init_map(unsigned long, const void *, unsigned long);
 
 /* The runner inserts the actual GPL kernel function body here, unchanged. */
 
