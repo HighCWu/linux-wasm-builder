@@ -57,6 +57,9 @@ static int pthread_mutex_lock(int *lock) {
 static int pthread_mutex_unlock(int *lock) {
  if(!*lock) __builtin_trap(); *lock=0; return 0;
 }
+static long wasm_madvise_fork(uintptr_t begin, size_t rounded, int advice) {
+ (void)begin; (void)rounded; (void)advice; return -EOPNOTSUPP;
+}
 void *memset(void *p,int value,size_t count) {
  unsigned char *bytes=p;
  for(size_t i=0;i<count;i++) bytes[i]=value;
