@@ -978,7 +978,7 @@ jobs:
           for source in process-close process-queue; do
             npx --yes esbuild@0.25.12 "sources/distro/packages/linux-guest/tests/$source.test.ts" \
               --bundle --platform=node --format=esm --target=node24 \
-              --alias:@lowland/bytes=./sources/distro/packages/bytes/src/index.ts \
+              --alias:@wasys-dev/bytes=./sources/distro/packages/bytes/src/index.ts \
               --outfile="$RUNNER_TEMP/$source-test.mjs"
             node --test "$RUNNER_TEMP/$source-test.mjs"
           done
@@ -987,18 +987,18 @@ jobs:
           done
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/agent-wasm64-suite.ts \
             --bundle --platform=browser --format=esm --target=es2022 \
-            --external:@lowland/kernel --external:@lowland/bytes \
+            --external:@wasys-dev/kernel --external:@wasys-dev/bytes \
             --outfile="$RUNNER_TEMP/agent-browser-suite.js"
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/agent-wasm64-public-suite.ts \
             --bundle --platform=browser --format=esm --target=es2022 \
-            --external:@lowland/kernel --external:@lowland/kernel/plugin --external:@lowland/bytes \
+            --external:@wasys-dev/kernel --external:@wasys-dev/kernel/plugin --external:@wasys-dev/bytes \
             --outfile="$RUNNER_TEMP/agent-public-browser-suite.js"
           node --check sources/distro/packages/browser-tests/agent-sqlite-root-app.js
           node --check sources/distro/packages/browser-tests/agent-tests/agent-sqlite-root.spec.js
           for profile in minimal persistent sqlite; do
             npx --yes esbuild@0.25.12 "sources/distro/packages/linux-guest/tests/agent-wasm64-$profile-root-suite.ts" \
               --bundle --platform=browser --format=esm --target=es2022 \
-              --external:@lowland/kernel --external:@lowland/kernel/plugin --external:@lowland/bytes \
+              --external:@wasys-dev/kernel --external:@wasys-dev/kernel/plugin --external:@wasys-dev/bytes \
               --outfile="$RUNNER_TEMP/agent-$profile-root-suite.js"
           done
           node --test sources/distro/packages/browser-tests/agent-persistent-root.test.js
@@ -1069,13 +1069,13 @@ jobs:
           node --check sources/distro/packages/browser-tests/agent-tests/wasm64-python-git-example.spec.js
           npx --yes esbuild@0.25.12 sources/distro/apps/wasm64-example/app.js \
             --bundle --platform=browser --format=esm --target=es2022 \
-            --alias:@lowland/guest=./sources/distro/packages/linux-guest/src/index.ts \
+            --alias:@wasys-dev/guest=./sources/distro/packages/linux-guest/src/index.ts \
             --alias:linux-wasm-opfs-device=./sources/distro/apps/site/opfs-device.js \
-            --external:@lowland/kernel --external:@lowland/kernel/plugin --external:@lowland/bytes \
+            --external:@wasys-dev/kernel --external:@wasys-dev/kernel/plugin --external:@wasys-dev/bytes \
             --outfile="$RUNNER_TEMP/wasm64-example.js"
           npx --yes esbuild@0.25.12 scripts/tests/example-opfs-root-lifecycle.test.mjs \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/bytes=./sources/distro/packages/bytes/src/index.ts \
+            --alias:@wasys-dev/bytes=./sources/distro/packages/bytes/src/index.ts \
             --outfile="$RUNNER_TEMP/example-opfs-root-lifecycle.test.mjs"
           node --test "$RUNNER_TEMP/example-opfs-root-lifecycle.test.mjs"
       - name: Check complete ephemeral port allocation and exhaustion
@@ -1084,18 +1084,18 @@ jobs:
         run: |
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/network-lifecycle.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/index.ts" \
-            --alias:@lowland/kernel/plugin="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/plugin.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/index.ts" \
+            --alias:@wasys-dev/kernel/plugin="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/plugin.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/network-lifecycle.test.mjs"
           node --test "$RUNNER_TEMP/network-lifecycle.test.mjs"
       - name: Check TCP stream teardown and graceful half-close through the NIC
         run: |
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/network-tcp-lifecycle.fixture.js \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/index.ts" \
-            --alias:@lowland/kernel/plugin="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/plugin.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/index.ts" \
+            --alias:@wasys-dev/kernel/plugin="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/plugin.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/network-tcp-lifecycle.test.mjs"
           node --test "$RUNNER_TEMP/network-tcp-lifecycle.test.mjs"
       - name: Check network fixture short I/O and interruption handling
@@ -1116,20 +1116,20 @@ jobs:
         run: |
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/browser-fs-ownership.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/virtio/fs.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/virtio/fs.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/browser-fs.test.mjs"
           node --test "$RUNNER_TEMP/browser-fs.test.mjs"
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/browser-fs-directory.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/virtio/fs.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/virtio/fs.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/browser-fs-directory.test.mjs"
           node --test "$RUNNER_TEMP/browser-fs-directory.test.mjs"
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/browser-fs-byte-names.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/browser-fs-byte-names.test.mjs"
           node --test "$RUNNER_TEMP/browser-fs-byte-names.test.mjs"
       - name: Check binary path strings preserve leading characters
@@ -1137,12 +1137,12 @@ jobs:
           node --test sources/distro/packages/bytes/test/reader.test.js
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/path-strings.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/path-strings.test.mjs"
           node --test "$RUNNER_TEMP/path-strings.test.mjs"
           npx --yes esbuild@0.25.12 sources/distro/packages/kernel/test/fs-byte-names.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/fs-byte-names.test.mjs"
           node --test "$RUNNER_TEMP/fs-byte-names.test.mjs"
       - name: Check Node directory sharing without installed workspace packages
@@ -1150,39 +1150,39 @@ jobs:
           node --test sources/distro/packages/linux-guest/tests/ready-output.test.ts
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/virtio-fs-node.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/node-fs.test.mjs"
           node --test "$RUNNER_TEMP/node-fs.test.mjs"
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/virtio-fs-node-byte-names.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/node-fs-byte-names.test.mjs"
           node --test "$RUNNER_TEMP/node-fs-byte-names.test.mjs"
           npx --yes esbuild@0.25.12 scripts/tests/nodefs-fd-limit.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/node-fs-fd-limit.mjs"
           python3 -B scripts/check_nodefs_fd_limit.py "$RUNNER_TEMP/node-fs-fd-limit.mjs"
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/src/node.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/node-fs-open-identity.mjs"
           python3 -B scripts/check_nodefs_open_identity.py "$RUNNER_TEMP/node-fs-open-identity.mjs"
           npx --yes esbuild@0.25.12 scripts/tests/nodefs-device-lifecycle.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/scripts/tests/nodefs-kernel.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/node-fs-device.test.mjs"
           node --test "$RUNNER_TEMP/node-fs-device.test.mjs"
       - name: Check open-file metadata uses the descriptor syscall
         run: |
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/file-stat.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/file-stat.test.mjs"
           node --test "$RUNNER_TEMP/file-stat.test.mjs"
       - name: Check IPv4 header integrity and fragment boundaries
@@ -1191,11 +1191,11 @@ jobs:
         run: |
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/src/abi-wasm64.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/agent-abi-wasm64.mjs"
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/abi-wasm64.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/agent-abi-wasm64.test.mjs"
           AGENT_ABI_TEST_GENERATOR="$GITHUB_WORKSPACE/sources/distro/distro/guest-agent/gen-abi-check.ts" \
             AGENT_ABI_TEST_SCHEMA="$RUNNER_TEMP/agent-abi-wasm64.mjs" \
@@ -1204,15 +1204,15 @@ jobs:
         run: |
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/session-handshake.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/session-handshake.test.mjs"
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/syscalls-abi.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/syscalls-abi.test.mjs"
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/client-abi.test.ts \
             --bundle --platform=node --format=esm \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$RUNNER_TEMP/client-abi.test.mjs"
           npx --yes esbuild@0.25.12 sources/distro/packages/linux-guest/tests/agent-image.test.ts \
             --bundle --platform=node --format=esm \

@@ -42,26 +42,26 @@ jobs:
           npm install --prefix "$suite" --no-audit --no-fund
           "$suite/node_modules/.bin/esbuild" sources/distro/apps/site/opfs-disk-worker.js \
             --bundle --format=esm \
-            --alias:@lowland/kernel/virtio/block.js="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/virtio/block.ts" \
-            --alias:@lowland/kernel/virtio/remote.js="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/virtio/remote.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel/virtio/block.js="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/virtio/block.ts" \
+            --alias:@wasys-dev/kernel/virtio/remote.js="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/virtio/remote.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$suite/opfs-disk-worker.js"
           "$suite/node_modules/.bin/esbuild" sources/distro/packages/linux-guest/src/host-fetch-network.ts \
             --bundle --format=esm --outfile="$suite/host-http.js"
           "$suite/node_modules/.bin/esbuild" sources/distro/packages/linux-guest/src/browser.ts \
             --bundle --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/virtio/fs.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/virtio/fs.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$suite/browser-fs.js"
           "$suite/node_modules/.bin/esbuild" scripts/browser-storage/network-api.ts \
             --bundle --format=esm \
-            --alias:@lowland/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/index.ts" \
-            --alias:@lowland/kernel/plugin="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/plugin.ts" \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/kernel="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/index.ts" \
+            --alias:@wasys-dev/kernel/plugin="$GITHUB_WORKSPACE/sources/distro/packages/kernel/src/plugin.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$suite/network-api.js"
           "$suite/node_modules/.bin/esbuild" scripts/browser-storage/filesystem-api.ts \
             --bundle --format=esm \
-            --alias:@lowland/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
+            --alias:@wasys-dev/bytes="$GITHUB_WORKSPACE/sources/distro/packages/bytes/src/index.ts" \
             --outfile="$suite/filesystem-api.js"
       - name: Install browser
         run: '"$RUNNER_TEMP/browser-storage/node_modules/.bin/playwright" install --with-deps ${{ matrix.browser }}'
