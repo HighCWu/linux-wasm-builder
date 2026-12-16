@@ -13,7 +13,7 @@ static void invalidate_source(void)
 }
 static void scenario(int race)
 {
-	long original = __wasm_mmap(2 * PAGESIZE);
+	long original = __wasm_mmap(0, 2 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(original > 0);
 	unsigned char *bytes = (void *)original;
 	memset(bytes, 37, 2 * PAGESIZE);
@@ -59,7 +59,7 @@ static void scenario(int race)
 }
 static void partial_move(int mode)
 {
-	long original = __wasm_mmap(6 * PAGESIZE);
+	long original = __wasm_mmap(0, 6 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(original > 0);
 	unsigned char *base = (void *)original;
 	for (size_t i = 0; i < 6; i++) memset(base + i * PAGESIZE, 11 + i, PAGESIZE);
@@ -103,7 +103,7 @@ static void partial_move(int mode)
 
 static void partial_shrink(void)
 {
-	long original = __wasm_mmap(6 * PAGESIZE);
+	long original = __wasm_mmap(0, 6 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(original > 0);
 	unsigned char *base = (void *)original;
 	for (size_t i = 0; i < 6; i++) memset(base + i * PAGESIZE, 21 + i, PAGESIZE);
@@ -118,7 +118,7 @@ static void partial_shrink(void)
 	assert(__wasm_mremap(original + 4 * PAGESIZE, 2 * PAGESIZE, PAGESIZE, 0) == original + 4 * PAGESIZE);
 	assert(__wasm_munmap(original, 6 * PAGESIZE) == 0);
 	assert(live_allocations == 0 && mappings == NULL);
-	original = __wasm_mmap(6 * PAGESIZE);
+	original = __wasm_mmap(0, 6 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(original > 0);
 	invalidated = original + PAGESIZE;
 	allocation_hook = invalidate_source;
@@ -129,7 +129,7 @@ static void partial_shrink(void)
 
 static void partial_grow(void)
 {
-	long original = __wasm_mmap(4 * PAGESIZE);
+	long original = __wasm_mmap(0, 4 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(original > 0);
 	unsigned char *base = (void *)original;
 	memset(base, 33, 4 * PAGESIZE);
@@ -143,7 +143,7 @@ static void partial_grow(void)
 
 static void private_sync(void)
 {
-	long original = __wasm_mmap(3 * PAGESIZE);
+	long original = __wasm_mmap(0, 3 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(original > 0);
 	memset((void *)original, 67, 3 * PAGESIZE);
 	const int flags[] = {0, MS_SYNC, MS_ASYNC, MS_INVALIDATE,
@@ -177,7 +177,7 @@ static void private_sync(void)
 
 static void discard_pages(void)
 {
-	long original = __wasm_mmap(3 * PAGESIZE);
+	long original = __wasm_mmap(0, 3 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(original > 0);
 	unsigned char *bytes = (void *)original;
 	memset(bytes, 71, 3 * PAGESIZE);
@@ -231,7 +231,7 @@ static void fixed_mapping(void)
 {
 	const int flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE;
 	for (int failure = 0; failure < 2; failure++) {
-		long base = __wasm_mmap(6 * PAGESIZE);
+		long base = __wasm_mmap(0, 6 * PAGESIZE, 3, 0x22, -1, 0);
 		assert(base > 0);
 		memset((void *)base, 71, 6 * PAGESIZE);
 		fail_after = failure;
@@ -241,7 +241,7 @@ static void fixed_mapping(void)
 		for (size_t i = 0; i < 6 * PAGESIZE; i++) assert(((unsigned char *)base)[i] == 71);
 		assert(__wasm_munmap(base, 6 * PAGESIZE) == 0);
 	}
-	long base = __wasm_mmap(6 * PAGESIZE);
+	long base = __wasm_mmap(0, 6 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(base > 0);
 	unsigned char *bytes = (void *)base;
 	memset(bytes, 71, 6 * PAGESIZE);
@@ -261,7 +261,7 @@ static void fixed_mapping(void)
 	assert(__wasm_mmap_fixed(base, 9 * PAGESIZE) == -ENOMEM);
 	assert(__wasm_mmap_fixed((uintptr_t)&base & -(uintptr_t)PAGESIZE, PAGESIZE) == -ENOMEM);
 	assert(__wasm_munmap(base, 6 * PAGESIZE) == 0);
-	invalidated = __wasm_mmap(2 * PAGESIZE);
+	invalidated = __wasm_mmap(0, 2 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(invalidated > 0);
 	allocation_hook = invalidate_source;
 	assert(__wasm_mmap_fixed(invalidated, PAGESIZE) == -ENOMEM);
@@ -279,7 +279,7 @@ static void fixed_mapping(void)
 static void fixed_remap(void)
 {
 	for (int failure = 0; failure < 3; failure++) {
-		long base = __wasm_mmap(8 * PAGESIZE);
+		long base = __wasm_mmap(0, 8 * PAGESIZE, 3, 0x22, -1, 0);
 		assert(base > 0);
 		memset((void *)base, 71, 8 * PAGESIZE);
 		fail_after = failure;
@@ -291,7 +291,7 @@ static void fixed_remap(void)
 		assert(__wasm_munmap(base, 8 * PAGESIZE) == 0);
 		assert(live_allocations == 0);
 	}
-	long base = __wasm_mmap(8 * PAGESIZE);
+	long base = __wasm_mmap(0, 8 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(base > 0);
 	unsigned char *bytes = (void *)base;
 	for (size_t i = 0; i < 8; i++) memset(bytes + i * PAGESIZE, 10 + i, PAGESIZE);
@@ -317,7 +317,7 @@ static void fixed_remap(void)
 	assert(live_allocations == 0 && mappings == NULL);
 	/* Both source and target lie strictly inside one original record. The
 	 * destination split creates the record subsequently split by source removal. */
-	base = __wasm_mmap(8 * PAGESIZE);
+	base = __wasm_mmap(0, 8 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(base > 0);
 	bytes = (void *)base;
 	for (size_t i = 0; i < 8; i++) memset(bytes + i * PAGESIZE, 10 + i, PAGESIZE);
@@ -328,7 +328,7 @@ static void fixed_remap(void)
 	assert(__wasm_msync(base + 5 * PAGESIZE, 2 * PAGESIZE, MS_SYNC) == -ENOMEM);
 	assert(__wasm_munmap(base, 8 * PAGESIZE) == 0);
 	assert(live_allocations == 0 && mappings == NULL);
-	long source = __wasm_mmap(10 * PAGESIZE), destination = __wasm_mmap(12 * PAGESIZE);
+	long source = __wasm_mmap(0, 10 * PAGESIZE, 3, 0x22, -1, 0), destination = __wasm_mmap(0, 12 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(source > 0 && destination > 0);
 	memset((void *)source, 37, 10 * PAGESIZE);
 	memset((void *)destination, 91, 12 * PAGESIZE);
@@ -339,8 +339,8 @@ static void fixed_remap(void)
 	assert(__wasm_munmap(destination, 12 * PAGESIZE) == 0);
 	assert(live_allocations == 0 && mappings == NULL);
 	for (int lose_source = 0; lose_source < 2; lose_source++) {
-		source = __wasm_mmap(10 * PAGESIZE);
-		destination = __wasm_mmap(2 * PAGESIZE);
+		source = __wasm_mmap(0, 10 * PAGESIZE, 3, 0x22, -1, 0);
+		destination = __wasm_mmap(0, 2 * PAGESIZE, 3, 0x22, -1, 0);
 		assert(source > 0 && destination > 0);
 		memset((void *)source, 37, 10 * PAGESIZE);
 		memset((void *)destination, 91, 2 * PAGESIZE);
@@ -356,7 +356,7 @@ static void fixed_remap(void)
 		assert(live_allocations == 0 && mappings == NULL);
 	}
 	source = __wasm_mmap_initialized(3 * PAGESIZE, initialize, NULL);
-	destination = __wasm_mmap(4 * PAGESIZE);
+	destination = __wasm_mmap(0, 4 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(source > 0 && destination > 0);
 	memset((void *)destination, 91, 4 * PAGESIZE);
 	assert(__wasm_mremap_fixed(source, 3 * PAGESIZE, 4 * PAGESIZE, destination) == -EOPNOTSUPP);
@@ -482,7 +482,7 @@ static void advise_source_wipe(void)
 
 static void dontunmap_nonfixed(void)
 {
-	long base = __wasm_mmap(4 * PAGESIZE);
+	long base = __wasm_mmap(0, 4 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(base > 0);
 	fill_page_values(base, 4, 20);
 	uintptr_t source = base + PAGESIZE;
@@ -545,7 +545,7 @@ static void dontunmap_nonfixed(void)
 
 static void dontunmap_fixed_same_backing(void)
 {
-	long base = __wasm_mmap(8 * PAGESIZE);
+	long base = __wasm_mmap(0, 8 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(base > 0);
 	unsigned char *bytes = (void *)base;
 	fill_page_values(base, 8, 40);
@@ -587,8 +587,8 @@ static void dontunmap_fixed_same_backing(void)
 
 static void dontunmap_fixed_cross_backing(void)
 {
-	long source_base = __wasm_mmap(8 * PAGESIZE);
-	long destination_base = __wasm_mmap(8 * PAGESIZE);
+	long source_base = __wasm_mmap(0, 8 * PAGESIZE, 3, 0x22, -1, 0);
+	long destination_base = __wasm_mmap(0, 8 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(source_base > 0 && destination_base > 0);
 	assert(mapping_containing(source_base)->allocation !=
 		mapping_containing(destination_base)->allocation);
@@ -633,8 +633,8 @@ static void dontunmap_fixed_cross_backing(void)
 
 static void dontunmap_revalidation_and_initialized(void)
 {
-	long base = __wasm_mmap(2 * PAGESIZE);
-	long guard = __wasm_mmap(2 * PAGESIZE);
+	long base = __wasm_mmap(0, 2 * PAGESIZE, 3, 0x22, -1, 0);
+	long guard = __wasm_mmap(0, 2 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(base > 0 && guard > 0);
 	memset((void *)base, 61, 2 * PAGESIZE);
 	memset((void *)guard, 91, 2 * PAGESIZE);
@@ -651,7 +651,7 @@ static void dontunmap_revalidation_and_initialized(void)
 	assert(live_allocations == 0 && mappings == NULL);
 
 	long file = __wasm_mmap_initialized(2 * PAGESIZE, initialize, NULL);
-	long destination = __wasm_mmap(2 * PAGESIZE);
+	long destination = __wasm_mmap(0, 2 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(file > 0 && destination > 0);
 	memset((void *)destination, 73, 2 * PAGESIZE);
 	struct allocator_snapshot snapshot;

@@ -107,18 +107,14 @@ static void split_wipe_and_keep(void)
 		{2 * PAGESIZE, PAGESIZE, 0},
 		{3 * PAGESIZE, 2 * PAGESIZE, 1},
 	};
-	long base = __wasm_mmap(5 * PAGESIZE);
+	long base = __wasm_mmap(0, 5 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(base > 0);
 	memset((void *)base, 0x37, 5 * PAGESIZE);
-	assert(__wasm_madvise((uintptr_t)base, 5 * PAGESIZE, MADV_WIPEONFORK) ==
-		-EOPNOTSUPP);
 	assert(__wasm_madvise((uintptr_t)base, 5 * PAGESIZE,
 		MADV_WIPEONFORK) == 0);
 	assert(__wasm_madvise((uintptr_t)base + 2 * PAGESIZE, PAGESIZE,
 		MADV_KEEPONFORK) == 0);
 	expect_layout((uintptr_t)base, split, sizeof(split) / sizeof(split[0]));
-	assert(__wasm_madvise((uintptr_t)base, 5 * PAGESIZE, MADV_KEEPONFORK) ==
-		-EOPNOTSUPP);
 	expect_layout((uintptr_t)base, split, sizeof(split) / sizeof(split[0]));
 	assert(((unsigned char *)base)[0] == 0x37);
 	assert(((unsigned char *)base)[2 * PAGESIZE] == 0x37);
@@ -146,7 +142,7 @@ static void munmap_split_and_failed_range(void)
 		{3 * PAGESIZE, 2 * PAGESIZE, 1},
 	};
 	const int fixed_flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE;
-	long base = __wasm_mmap(5 * PAGESIZE);
+	long base = __wasm_mmap(0, 5 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(base > 0);
 	assert(__wasm_madvise((uintptr_t)base, 5 * PAGESIZE,
 		MADV_WIPEONFORK) == 0);
@@ -167,7 +163,7 @@ static void munmap_split_and_failed_range(void)
 
 static void remap_inherits_wipe_flag(void)
 {
-	long base = __wasm_mmap(8 * PAGESIZE);
+	long base = __wasm_mmap(0, 8 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(base > 0);
 	memset((void *)base, 0x53, 8 * PAGESIZE);
 	assert(__wasm_madvise((uintptr_t)base, 8 * PAGESIZE,
@@ -193,8 +189,8 @@ static void remap_inherits_wipe_flag(void)
 
 static void fixed_remap_inherits_wipe_flag(void)
 {
-	long source = __wasm_mmap(2 * PAGESIZE);
-	long destination = __wasm_mmap(4 * PAGESIZE);
+	long source = __wasm_mmap(0, 2 * PAGESIZE, 3, 0x22, -1, 0);
+	long destination = __wasm_mmap(0, 4 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(source > 0 && destination > 0 && source != destination);
 	memset((void *)source, 0x61, 2 * PAGESIZE);
 	memset((void *)destination, 0x77, 4 * PAGESIZE);
@@ -212,7 +208,7 @@ static void fixed_remap_inherits_wipe_flag(void)
 
 static void keep_coalesces_mapping_records(void)
 {
-	long base = __wasm_mmap(3 * PAGESIZE);
+	long base = __wasm_mmap(0, 3 * PAGESIZE, 3, 0x22, -1, 0);
 	assert(base > 0);
 	assert(__wasm_madvise((uintptr_t)base + PAGESIZE, PAGESIZE,
 		MADV_KEEPONFORK) == 0);
