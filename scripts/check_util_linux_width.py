@@ -42,7 +42,7 @@ for before, after in rewrites:
     assert f'--replace-quiet "{before}" {after}' in recipe
 assert 'bash ${../apk/check-store-references.sh} "$out"' in recipe
 script = DISTRO / "distro/util-linux/check-install.sh"
-parser = DISTRO / "packages/kernel/src/wasm_binary.ts"
+parser = DISTRO / "packages/kernel/src/wasm-binary.ts"
 checker = DISTRO / "distro/busybox/check-binary.mjs"
 with tempfile.TemporaryDirectory(prefix="util-linux-width-") as tmp:
     path = Path(tmp)

@@ -941,7 +941,7 @@ with tempfile.TemporaryDirectory(prefix="wasm-dylink-probe-") as tmp:
     (directory / "main.c").write_text(MAIN)
     runtime = Path(__file__).resolve().parents[1] / "sources/distro/packages/kernel/src"
     runner = RUNNER.replace(
-        "__BINARY_READER__", json.dumps((runtime / "wasm_binary.ts").as_uri())
+        "__BINARY_READER__", json.dumps((runtime / "wasm-binary.ts").as_uri())
     ).replace("__LAYOUT_PLANNER__", json.dumps((runtime / "dylink.ts").as_uri()))
     runner = runner.replace(
         "__MODULE_LINKER__", json.dumps((runtime / "dylink_linker.ts").as_uri())
