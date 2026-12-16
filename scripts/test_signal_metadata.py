@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parents[1]
 source = Path(os.environ.get("WASM_SIGNAL_METADATA_SOURCE",
                             root / "sources/linux/arch/wasm/kernel/signal.c")).read_text()
 frame = re.search(r"struct wasm_signal_frame \{.*?\n\};", source, re.S).group()
-syscall_frames = "\n".join(re.findall(r"struct wasm_signal_syscall_v1 \{.*?\n\};", source, re.S))
+syscall_frames = "\n".join(re.findall(r"struct wasm_signal_syscall \{.*?\n\};", source, re.S))
 assert "frame.previous = previous_frame;" in source
 assert "frame.previous_info = previous_info;" in source
 

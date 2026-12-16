@@ -114,10 +114,10 @@ static long wasm_io_uring_mmap(unsigned long a, size_t n, unsigned long p,
 }
 static unsigned long expected_flags = MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE;
 static unsigned long expected_prot = 3;
-static long wasm_user_v2_mmap_fixed(unsigned long a, unsigned long n) {
+static long wasm_user_mmap_fixed(unsigned long a, unsigned long n) {
   assert(a == 65536 && n == 65536); fixed_calls++; return a;
 }
-static long wasm_user_v2_mmap(unsigned long a, unsigned long n, unsigned long p,
+static long wasm_user_mmap(unsigned long a, unsigned long n, unsigned long p,
   unsigned long f, long fd, unsigned long o) {
   assert(a == 65536 && n == 65536 && p == expected_prot && f == expected_flags);
   assert(fd == -1 && o == 0); legacy_calls++;
@@ -231,7 +231,7 @@ for (const cc of ["gcc", "clang"])
 static unsigned calls;
 static long response;
 static int expected_advice = MADV_DONTNEED;
-static long wasm_user_v2_madvise(unsigned long a, unsigned long b, int c) {
+static long wasm_user_madvise(unsigned long a, unsigned long b, int c) {
   calls++; assert(a == 0x100010000UL && b == 2 * PAGE_SIZE && c == expected_advice);
   return response;
 }
@@ -298,7 +298,7 @@ static unsigned calls;
 static unsigned long captured[2];
 static int captured_flags;
 static long response;
-static long wasm_user_v2_msync(unsigned long a, unsigned long b, int f) {
+static long wasm_user_msync(unsigned long a, unsigned long b, int f) {
   calls++; captured[0]=a; captured[1]=b; captured_flags=f; return response;
 }
 `;
@@ -362,19 +362,19 @@ for (const cc of ["gcc", "clang"])
 static unsigned calls;
 static unsigned long captured[4];
 static long response = 0x12340000;
-static long wasm_user_v2_mremap(unsigned long a, unsigned long b, unsigned long c, unsigned long d) {
+static long wasm_user_mremap(unsigned long a, unsigned long b, unsigned long c, unsigned long d) {
   calls++; captured[0]=a; captured[1]=b; captured[2]=c; captured[3]=d; return response;
 }
 static unsigned dontunmap_calls;
 static unsigned long dontunmap_captured[5];
 static long dontunmap_response = 0x56780000;
-static long wasm_user_v2_mremap_dontunmap(unsigned long a, unsigned long b, unsigned long c, unsigned long d, unsigned long e) {
+static long wasm_user_mremap_dontunmap(unsigned long a, unsigned long b, unsigned long c, unsigned long d, unsigned long e) {
   dontunmap_calls++; dontunmap_captured[0]=a; dontunmap_captured[1]=b;
   dontunmap_captured[2]=c; dontunmap_captured[3]=d; dontunmap_captured[4]=e;
   return dontunmap_response;
 }
 static unsigned fixed_calls;
-static long wasm_user_v2_mremap_fixed(unsigned long a, unsigned long b, unsigned long c, unsigned long d) {
+static long wasm_user_mremap_fixed(unsigned long a, unsigned long b, unsigned long c, unsigned long d) {
   assert(a == 65536 && b == PAGE_SIZE && c == PAGE_SIZE && d == 131072);
   fixed_calls++; return d;
 }

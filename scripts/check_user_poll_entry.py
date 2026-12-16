@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 LINUX = Path(os.environ.get("WASM_POLL_KERNEL_SOURCE_ROOT", ROOT / "sources/linux"))
 text = (LINUX / "arch/wasm/kernel/syscall.c").read_text()
-body = text[text.index('__attribute__((export_name("user_poll_v1")))') :]
+body = text[text.index('__attribute__((export_name("user_poll")))') :]
 body = body[: body.index("\n}\n") + 3]
 model = r"""
 #include "arch/wasm/include/uapi/asm/sigcontext.h"
@@ -32,7 +32,7 @@ static void enter_from_user_mode(struct pt_regs *regs) {
 }
 static void instrumentation_begin(void) { REQUIRE(!instrument&&!thread.in_user_context);instrument=1; }
 static void instrumentation_end(void) { REQUIRE(instrument&&!irq);instrument=0; }
-static int wasm_user_signal_v1_stack_pointer(unsigned long *sp) {
+static int wasm_user_signal_stack_pointer(unsigned long *sp) {
  REQUIRE(instrument&&!irq);*sp=196608;return stack_error;
 }
 static void rcu_note_context_switch(int preempt) {
@@ -67,7 +67,7 @@ __attribute__((export_name("check"))) int check(void) {
   original=registers;
   irq=1;instrument=entered=left=work=timers=remote=order=stale_restart=syscall_events=0;
   thread.in_user_context=scenario!=2;stack_error=scenario==1?-14:0;
-  int result=wasm_user_poll_v1();
+  int result=wasm_user_poll();
   if(result!=(scenario==2?-11:stack_error))return 1;
   if(registers.syscall_nr!=original.syscall_nr||registers.syscall_return!=original.syscall_return||
      registers.restart_syscall_nr!=original.restart_syscall_nr||registers.user_sp!=original.user_sp||

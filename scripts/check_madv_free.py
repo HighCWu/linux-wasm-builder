@@ -111,7 +111,7 @@ __attribute__((export_name("check"))) int run(void) {
 }
 """
 source = (
-    model + libc + "\n#define wasm_user_v2_madvise __wasm_madvise\n" + kernel + checks
+    model + libc + "\n#define wasm_user_madvise __wasm_madvise\n" + kernel + checks
 )
 runner = """
 import assert from 'node:assert/strict';

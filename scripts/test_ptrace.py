@@ -82,7 +82,7 @@ class Ptrace(unittest.TestCase):
         self.assertIn("current->ptrace", fast_entry)
         self.assertIn("nr = syscall_enter_from_user_mode_work(regs, nr);", traced_entry)
         self.assertLess(traced_entry.index("enter_from_user_mode(regs);"),
-                        traced_entry.index("sp_error = wasm_user_signal_v1_stack_pointer(&sp);"))
+                        traced_entry.index("sp_error = wasm_user_signal_stack_pointer(&sp);"))
 
 
 if __name__ == "__main__":

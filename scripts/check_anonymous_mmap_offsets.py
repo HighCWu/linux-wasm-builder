@@ -54,10 +54,10 @@ static long wasm_io_uring_mmap(unsigned long a, unsigned long n, unsigned long p
 static unsigned normal_count,fixed_count,file_count,saved_prot;
 static unsigned long saved_offset,saved_flags;
 static long saved_fd;
-static long wasm_user_v2_mmap(unsigned long a,unsigned long n,unsigned int p,unsigned int f,int fd,unsigned long off) {
+static long wasm_user_mmap(unsigned long a,unsigned long n,unsigned int p,unsigned int f,int fd,unsigned long off) {
     (void)a;(void)n;saved_prot=p;normal_count++;saved_offset=off;saved_flags=f;saved_fd=fd;return 0x40000;
 }
-static long wasm_user_v2_mmap_fixed(unsigned long a,unsigned long n) {(void)n;fixed_count++;return a;}
+static long wasm_user_mmap_fixed(unsigned long a,unsigned long n) {(void)n;fixed_count++;return a;}
 static long wasm_mmap_file(unsigned long a,unsigned long n,unsigned long p,unsigned long f,long fd,unsigned long off) {
     (void)a;(void)n;(void)p;(void)f;file_count++;saved_offset=off;saved_fd=fd;return -95;
 }

@@ -43,10 +43,10 @@ kconfig = source("arch/wasm/Kconfig")
 assert "select HAVE_ARCH_SECCOMP\n" in kconfig
 assert "select HAVE_ARCH_SECCOMP_FILTER" not in kconfig
 entry = source("arch/wasm/kernel/syscall.c")
-assert 'export_name("seccomp_strict_v1")' in entry
+assert 'export_name("seccomp_strict")' in entry
 assert "READ_ONCE(current->seccomp.mode) == SECCOMP_MODE_STRICT" in entry
 worker = (ROOT / "sources/distro/packages/kernel/src/worker.ts").read_text()
-assert worker.count("kernel_instance.exports.seccomp_strict_v1?.() === 1") == 2
+assert worker.count("kernel_instance.exports.seccomp_strict?.() === 1") == 2
 assert "dispatch_fork_checkpoint(" in worker and "dispatch_fork_syscall(" in worker
 assert "(SYSCALL_WORK_ENTER | SYSCALL_WORK_EXIT)" in entry
 assert entry.index("(SYSCALL_WORK_ENTER | SYSCALL_WORK_EXIT)") < entry.index(

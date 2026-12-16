@@ -30,8 +30,8 @@ body = body_part + "\n" + nested_part + "\n" + slow_part + wrapper_part
 old_nested = nested_part.replace("\tstruct pt_regs saved_outer = *regs;\n", "").replace("\t*regs = saved_outer;\n", "")
 assert old_nested != nested_part
 old = body_part + "\n" + old_nested + "\n" + slow_part + wrapper_part
-irq_begin = source.index('__attribute__((export_name("callback_irq_save_v1")))')
-irq_end = source.index("\n}\n", source.index("wasm_callback_irq_restore_v1(", irq_begin)) + 3
+irq_begin = source.index('__attribute__((export_name("callback_irq_save")))')
+irq_end = source.index("\n}\n", source.index("wasm_callback_irq_restore(", irq_begin)) + 3
 irq_body = source[irq_begin:irq_end]
 prefix = header + r'''
 __attribute__((optnone)) void *memcpy(void *destination, const void *source, __SIZE_TYPE__ length) {
@@ -102,7 +102,7 @@ static void enter_from_user_mode(struct pt_regs *regs) {
     user_phase=0;
     enters++;
 }
-static int wasm_user_signal_v1_stack_pointer(unsigned long *sp) {
+static int wasm_user_signal_stack_pointer(unsigned long *sp) {
     if(user_phase || !irq) __builtin_trap();
     stack_reads++;
 #if __SIZEOF_LONG__ == 8
@@ -236,7 +236,7 @@ assert.equal(events[0][0],p(-1));
         print(f"wasm{bits}: nested frame, ptrace edits, signed results, restart target and old-clobber control passed")
         controls = {
             "early-irq-tracing": body.replace("\t\traw_local_irq_disable();\n\t\tenter_from_user_mode(regs);", "\t\tlocal_irq_disable();\n\t\tenter_from_user_mode(regs);", 1),
-            "early-stack": body.replace("\tfor (;;) {", "\tsp_error = wasm_user_signal_v1_stack_pointer(&sp);\n\tfor (;;) {", 1),
+            "early-stack": body.replace("\tfor (;;) {", "\tsp_error = wasm_user_signal_stack_pointer(&sp);\n\tfor (;;) {", 1),
             "early-rcu": body.replace("\t\tenter_from_user_mode(regs);", "\t\trcu_note_context_switch(false);\n\t\tenter_from_user_mode(regs);", 1),
             "missing-restart-entry": body.replace("\t\tenter_from_user_mode(regs);", "\t\tif (first_entry) enter_from_user_mode(regs);", 1),
         }

@@ -52,10 +52,10 @@ __attribute__((export_name("recorded_break")))
 unsigned long recorded_break(void) { return map.brk; }
 __attribute__((export_name("lock_depth")))
 int lock_depth(void) { return depth; }
-__attribute__((import_module("user_brk_v1"),import_name("layout")))
-int wasm_user_brk_v1_layout(u64 *fields);
-__attribute__((import_module("user_brk_v1"),import_name("update")))
-unsigned long wasm_user_brk_v1_update(unsigned long requested);
+__attribute__((import_module("user_brk"),import_name("layout")))
+int wasm_user_brk_layout(u64 *fields);
+__attribute__((import_module("user_brk"),import_name("update")))
+unsigned long wasm_user_brk_update(unsigned long requested);
 #define SYSCALL_DEFINE1(name,type,arg) \
  __attribute__((export_name("kernel_brk"))) long kernel_brk(type arg)
 """
@@ -71,7 +71,7 @@ const unsigned=n=>wide?BigInt.asUintN(64,n):BigInt(n>>>0);
 const kernelModule=await WebAssembly.compile(readFileSync(kernelFile));
 const userModule=await WebAssembly.compile(readFileSync(userFile));
 let kernel,user,unsupported=false,invalid=false,reenter=false,nested=0;
-kernel=(await WebAssembly.instantiate(kernelModule,{user_brk_v1:{
+kernel=(await WebAssembly.instantiate(kernelModule,{user_brk:{
  layout(to){assert.equal(kernel.exports.lock_depth(),0);
   if(unsupported)return -38;
   if(invalid)return -14;

@@ -27,7 +27,7 @@ assert "wasm_set_user_context(true);\n\twasm_user_call();\n\twasm_set_user_conte
 assert "task_thread_info(dst)->in_user_context = false;" in process
 assert "wasm_check_user_context_abi();" in (ARCH / "kernel/setup.c").read_text()
 assert "failed = wasm_run_user_signal(" in (ARCH / "kernel/signal.c").read_text()
-abi_decl = "int wasm_import(user_context_v1, abi)(void);"
+abi_decl = "int wasm_import(user_context, abi)(void);"
 assert abi_decl in (ARCH / "include/asm/wasm_imports.h").read_text()
 prefix = r'''
 #define true 1
@@ -106,7 +106,7 @@ static void wasm_worker_prepare_user_return(struct pt_regs *r) {
     worker_prepares++;
     wasm_worker_checkpoint_wait();
 }
-static int wasm_user_signal_v1_call_handler(uintptr_t trampoline, uintptr_t fn, u32 sig,
+static int wasm_user_signal_call_handler(uintptr_t trampoline, uintptr_t fn, u32 sig,
         unsigned long sp, unsigned long base, unsigned long size, u32 flags) {
     BUG_ON(!info.in_user_context || trampoline!=1 || fn!=2 || sig!=10 ||
            sp!=4096 || base!=2048 || size!=2048 || flags!=3);
@@ -163,7 +163,7 @@ const {call_kernel_entry,call_user_callback} = await import(pathToFileURL(proces
 const {instance:{exports:e}} = await WebAssembly.instantiate(readFileSync(process.argv[1]));
 const address = process.argv[2] === '64' ? 'i64' : 'i32';
 const p=n=>address==='i64'?BigInt(n):n;
-assert.equal(e.user_context_v1(2),0);
+assert.equal(e.user_context(2),0);
 e.wasm_check_user_context_abi(); // default configuration has no mandatory import
 assert.equal(e.stats(6),0);
 assert.equal(e.stats(7),0);
@@ -174,51 +174,51 @@ assert.equal(e.stats(4),1,'return hooks restore the incoming IRQ state');
 e.exercise_user_return_hooks(1);
 assert.equal(e.stats(6),3,'pending barrier work waits before return preparation');
 assert.equal(e.stats(7),2);
-assert.equal(e.user_context_v1(2),0,'return preparation stays in kernel phase');
+assert.equal(e.user_context(2),0,'return preparation stays in kernel phase');
 e.wasm_run_user();
 assert.equal(e.stats(6),4,'startup waits for the worker checkpoint before entering user phase');
-assert.equal(e.user_context_v1(2),0);
+assert.equal(e.user_context(2),0);
 assert.equal(e.wasm_run_user_signal(p(1),p(2),10,p(4096),p(2048),p(2048),3),17);
-assert.equal(e.user_context_v1(2),0,'signal returns to its live kernel caller');
+assert.equal(e.user_context(2),0,'signal returns to its live kernel caller');
 e.interrupt();
 assert.equal(e.stats(1),0,'kernel IRQ is not a user tick');
-assert.equal(e.user_context_v1(1),0,'first user entry performs only a phase change');
+assert.equal(e.user_context(1),0,'first user entry performs only a phase change');
 e.interrupt();
-assert.equal(e.user_context_v1(2),1,'IRQ restores interrupted user phase');
+assert.equal(e.user_context(2),1,'IRQ restores interrupted user phase');
 assert.equal(e.stats(1),1);
 assert.equal(e.stats(5),0,'IRQ register lifetime ends before returning');
 const jump=new WebAssembly.Exception(new WebAssembly.Tag({parameters:[]}),[]);
 for (const failure of [undefined,jump]) {
   const invoke=()=>call_kernel_entry(e,address,()=>{
-    e.user_context_v1(0); // stand-in syscall generic entry
+    e.user_context(0); // stand-in syscall generic entry
     return call_user_callback(e,address,()=>{
-      assert.equal(e.user_context_v1(2),1);
+      assert.equal(e.user_context(2),1);
       call_kernel_entry(e,address,()=>{
-        assert.equal(e.user_context_v1(2),0,'leaf access runs in kernel context');
+        assert.equal(e.user_context(2),0,'leaf access runs in kernel context');
         e.interrupt();
       },true);
-      assert.equal(e.user_context_v1(2),1);
+      assert.equal(e.user_context(2),1);
       if(failure) throw failure;
       return 17;
     });
   });
   if(failure) assert.throws(invoke,error=>error===failure);
   else assert.equal(invoke(),17);
-  assert.equal(e.user_context_v1(2),1,'live outer user caller restored');
+  assert.equal(e.user_context(2),1,'live outer user caller restored');
 }
 assert.equal(e.stats(4),1,'transition helpers preserve IRQ state');
 assert.equal(e.stats(3),e.stats(2)+1,'exactly one active user phase');
-e.user_context_v1(0);
+e.user_context(0);
 assert.equal(e.stats(3),e.stats(2),'all generic transitions balanced');
 for(const enabled of [0,1]) {
   e.mask(enabled);
-  e.user_context_v1(1);
+  e.user_context(1);
   assert.equal(e.stats(4),enabled);
-  e.user_context_v1(0);
+  e.user_context(0);
   assert.equal(e.stats(4),enabled);
 }
-assert.equal(e.user_context_v1(3),-22,'invalid internal mode leaves state intact');
-assert.equal(e.user_context_v1(2),0);
+assert.equal(e.user_context(3),-22,'invalid internal mode leaves state intact');
+assert.equal(e.user_context(2),0);
 ''', str(binary), str(bits), str(ROOT / "sources/distro/packages/kernel/src/signal-stack.ts")], check=True)
             unpaired = irq.replace("\tif (user_mode(&regs))\n\t\tenter_from_user_mode(&regs);", "")
             unpaired = unpaired.replace("\tif (user_mode(&regs))\n\t\texit_to_user_mode();", "")
@@ -231,7 +231,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const {instance:{exports:e}}=await WebAssembly.instantiate(readFileSync(process.argv[1]));
 e.interrupt();
-e.user_context_v1(1);
+e.user_context(1);
 assert.throws(()=>e.interrupt(),WebAssembly.RuntimeError,'unpaired IRQ entry must be detected');
 ''', str(binary)], check=True)
             unit.write_text(prefix + ptrace + hooks + generic + context + irq + suffix)
@@ -246,13 +246,13 @@ const {user_context_imports,user_module_imports_supported}=await import(pathToFi
 const module=new WebAssembly.Module(readFileSync(process.argv[1]));
 assert.equal(user_module_imports_supported(module),false,'host ABI is not an application import');
 assert.throws(()=>new WebAssembly.Instance(module,{}),TypeError);
-assert.throws(()=>new WebAssembly.Instance(module,{user_context_v1:{}}),WebAssembly.LinkError);
+assert.throws(()=>new WebAssembly.Instance(module,{user_context:{}}),WebAssembly.LinkError);
 for(const version of [0,1,2]) {
-  const {exports:e}=new WebAssembly.Instance(module,{user_context_v1:{abi:()=>version}});
+  const {exports:e}=new WebAssembly.Instance(module,{user_context:{abi:()=>version}});
   if(version===1) e.wasm_check_user_context_abi();
   else assert.throws(()=>e.wasm_check_user_context_abi(),WebAssembly.RuntimeError);
 }
-new WebAssembly.Instance(module,{user_context_v1:user_context_imports()}).exports.wasm_check_user_context_abi();
+new WebAssembly.Instance(module,{user_context:user_context_imports()}).exports.wasm_check_user_context_abi();
 ''', str(binary), str(ROOT / "sources/distro/packages/kernel/src/wasm.ts")], check=True)
             unit.write_text(prefix + ptrace + hooks + generic + context + irq + suffix)
             early_clear = irq.replace("\tlocal_irq_save(flags);", "\tmemset(&regs, 0, sizeof(regs));\n\tregs.user_mode = was_user;\n\tlocal_irq_save(flags);", 1)
@@ -264,7 +264,7 @@ new WebAssembly.Instance(module,{user_context_v1:user_context_imports()}).export
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const {instance:{exports:e}}=await WebAssembly.instantiate(readFileSync(process.argv[1]));
-e.user_context_v1(1);
+e.user_context(1);
 assert.throws(()=>e.interrupt(),WebAssembly.RuntimeError,'early memset before RCU/context entry must be detected');
 ''', str(binary)], check=True)
             unit.write_text(prefix + ptrace + hooks + generic + context + irq + suffix)

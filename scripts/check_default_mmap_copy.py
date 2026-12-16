@@ -42,7 +42,7 @@ long __wasm_mmap_initialized(size_t rounded, int (*fn)(void *, size_t, void *), 
         "exportName": "__wasm_mmap_init_v1",
         "importModule": "linux_mmap_init_v1",
         "importName": "copy",
-        "requiresKernelExport": "abort_file_mmap_v1",
+        "requiresKernelExport": "abort_file_mmap",
         "admission": "kernel",
     }
     profile.write_text(
