@@ -944,16 +944,16 @@ with tempfile.TemporaryDirectory(prefix="wasm-dylink-probe-") as tmp:
         "__BINARY_READER__", json.dumps((runtime / "wasm-binary.ts").as_uri())
     ).replace("__LAYOUT_PLANNER__", json.dumps((runtime / "dylink.ts").as_uri()))
     runner = runner.replace(
-        "__MODULE_LINKER__", json.dumps((runtime / "dylink_linker.ts").as_uri())
+        "__MODULE_LINKER__", json.dumps((runtime / "dylink-linker.ts").as_uri())
     )
     runner = runner.replace(
-        "__PROCESS_LOADER__", json.dumps((runtime / "dylink_process.ts").as_uri())
+        "__PROCESS_LOADER__", json.dumps((runtime / "dylink-process.ts").as_uri())
     )
     runner = runner.replace(
-        "__CALL_METADATA__", json.dumps((runtime / "dylink_call_metadata.ts").as_uri())
+        "__CALL_METADATA__", json.dumps((runtime / "dylink-call-metadata.ts").as_uri())
     )
     (directory / "probe.mjs").write_text(runner)
-    process_source = (runtime / "dylink_process.ts").read_text()
+    process_source = (runtime / "dylink-process.ts").read_text()
     blocked = process_source.replace(
         "\n      group.ensureInitialized();",
         "\n      const previousBlocked = globalThis.__probeDynamicLoaderBlocked;\n"
@@ -966,12 +966,12 @@ with tempfile.TemporaryDirectory(prefix="wasm-dylink-probe-") as tmp:
             "constructor blocking control did not replace the actual execution boundary"
         )
     blocked = _resolve_relative_typescript_imports(
-        blocked, runtime / "dylink_process.ts"
+        blocked, runtime / "dylink-process.ts"
     )
     (directory / "blocked-process.ts").write_text(blocked)
     (directory / "blocked-probe.mjs").write_text(
         runner.replace(
-            json.dumps((runtime / "dylink_process.ts").as_uri()),
+            json.dumps((runtime / "dylink-process.ts").as_uri()),
             json.dumps((directory / "blocked-process.ts").as_uri()),
         )
     )
